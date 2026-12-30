@@ -1,0 +1,10 @@
+@import '@fontsource/anton/latin.css';
+@import '@fontsource/anton/latin-ext.css';
+@import '@fontsource-variable/archivo/wght.css';
+@import './tokens.css';
+@import './base.css';
+@import './buttons.css';
+@import './fields.css';
+@import './motion.css';
+@import './primeng.css';
+@import './edit-zones.css';

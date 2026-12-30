@@ -1,23 +1,72 @@
-# 'Ori Tahiti Tāne Montréal
+# ‘Ori Tahiti Tāne Montréal
 
-Site vitrine statique en HTML, prêt pour GitHub Pages.
+Site d'une seule page du collectif masculin de danse tahitienne à Montréal : présentation, galerie, forfaits, inscription avec questionnaire de santé, et mode édition pour l'équipe. En français par défaut, en anglais sous `/en/`.
 
-## Fichiers
-- `index.html` : page du site
-- `assets/logo.png` : logo fourni
-- `assets/photo_nous_2.png` : photo des deux danseurs
+- **Site** : Angular 21, PrimeNG 21 (calendrier et grille, licence MIT), écrit en HTML dès la construction pour Google et les IA. Hébergé sur GitHub Pages.
+- **Serveur** : Supabase, région Canada (Central), pour le contenu modifié, les photos, les inscriptions et la connexion de l'équipe.
 
-## Tester en local
-Ouvrir `index.html` dans un navigateur. Le site charge Tailwind CSS, Google Fonts et Font Awesome depuis leurs CDN : une connexion Internet est nécessaire pour ces éléments.
+## Essayer
 
-## Publier avec GitHub Pages
-1. Créer un dépôt GitHub (par exemple `ori-tahiti-tane-montreal`).
-2. Téléverser le contenu de ce dossier à la racine du dépôt : `index.html`, `assets/`, `.nojekyll` et `README.md`.
-3. Dans le dépôt, ouvrir **Settings → Pages**.
-4. Sous **Build and deployment**, choisir **Deploy from a branch**, puis la branche `main` et le dossier `/ (root)`, puis **Save**.
-5. Attendre la fin du déploiement. GitHub affichera l'adresse publique dans **Settings → Pages**.
+```bash
+npm ci
+npm run demo        # version d'essai : tout reste dans le navigateur, mot de passe « fenua »
+```
 
-## À vérifier avant diffusion
-- Le formulaire d'inscription actuel valide les champs et affiche une confirmation dans le navigateur, mais n'envoie pas encore les renseignements par courriel ni vers une base de données.
-- La zone administrateur et son code PIN sont gérés côté navigateur (`localStorage`) : ce n'est pas une protection sécurisée et les photos/tarifs ajoutés ne sont pas partagés entre les appareils. Ne pas y stocker d'informations sensibles.
-- Le code PIN initial affiché dans la page est `1234` ; il ne faut pas considérer ce mécanisme comme une authentification réelle.
+## Vérifier
+
+```bash
+npm run lint
+npm test                              # règles de l'inscription et fonction du serveur
+npm run test:db                       # droits d'accès, sur un Postgres temporaire
+npm run build && npm run build:demo
+npx playwright install chromium && npm run test:e2e
+```
+
+## Organisation
+
+```
+src/app/ui/            Atomic Design : atoms, molecules, organisms, pages
+src/app/edit-mode/     mode édition, chargé seulement quand l'équipe l'ouvre
+src/app/core/          contenu, langues, lien avec le serveur, référencement
+src/config/            réglages publics (adresse du site, adresse Supabase)
+supabase/functions/    fonction « register » ; _shared contient les règles communes au site et au serveur
+supabase/migrations/   tables et droits d'accès
+index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le nouveau en ligne
+```
+
+## Mettre en ligne la première fois
+
+1. **Créer le projet Supabase** sur [supabase.com](https://supabase.com), région **Canada (Central)**.
+2. **Installer les tables et la fonction**, avec la [CLI Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started) :
+   ```bash
+   supabase link --project-ref <référence>
+   supabase db push
+   supabase config push
+   supabase functions deploy register
+   ```
+3. **Donner les secrets à la fonction** (jamais dans le dépôt) :
+   ```bash
+   supabase secrets set ALLOWED_ORIGINS=https://rouaxe.github.io SITE_URL=https://rouaxe.github.io/ori-tahiti-tane-montreal-site/ \
+     IP_SALT="$(openssl rand -hex 32)" SMTP_HOST=... SMTP_USER=... SMTP_PASS=... MAIL_FROM="‘Ori Tahiti Tāne Montréal <...>"
+   ```
+   Le serveur de courriel doit accepter le port 465, car Supabase bloque les ports 25 et 587.
+4. **Créer le compte de l'équipe** : tableau de bord, *Authentication → Users → Add user*, puis dans l'éditeur SQL :
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = '...';
+   ```
+   Vérifier que *Allow new users to sign up* est désactivé.
+5. **Relier le site** : écrire l'adresse du projet et la clé **publishable** dans `src/config/site.config.ts`.
+6. **Changer la source de GitHub Pages** : *Settings → Pages → Source → GitHub Actions*, puis lancer « Mise en ligne » dans l'onglet *Actions*. Tant que l'étape 5 n'est pas faite, rien n'est publié et l'ancien site reste en place.
+7. **Première connexion** : bouton « Administration » en bas du site. Le mot de passe, puis un code QR à scanner avec une application d'authentification. Le faire tout de suite après l'étape 4.
+
+## Sécurité et vie privée
+
+- Le mode édition demande un mot de passe **et** un code à 6 chiffres. La base de données vérifie les deux à chaque lecture et à chaque changement. La session se ferme après 30 minutes sans activité.
+- Le site public peut envoyer une inscription, jamais en lire une. Les courriels ne contiennent aucune réponse de santé.
+- Une inscription garde le prix, les conditions et les questions tels qu'ils étaient affichés ce jour-là.
+- Téléphone perdu : dans le tableau de bord Supabase, retirer le facteur MFA du compte, puis se reconnecter.
+- Le mode édition garde les 50 dernières versions du contenu dans `site_content_history`.
+
+## Crédits
+
+Photos d'origine : République de Corée (KOREA.NET) et Eric Beugnot, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Le bas de page crédite automatiquement les photos encore utilisées.

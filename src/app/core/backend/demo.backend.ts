@@ -1,0 +1,65 @@
+import { Injectable } from '@angular/core';
+import { QUESTIONS, type Registration } from '@shared/registration';
+import type { ContentPatch } from '../content/content.model';
+import { DEFAULT_CONTENT } from '../content/default-content';
+import { AdminBackend, AdminError, Backend, type MailSettings, type RegisterResult, type RegistrationRow, type SignInStep, type Status } from './backend';
+
+type Key = 'content' | 'rows' | 'photos' | 'mail';
+
+/** Petit rangement dans le navigateur (IndexedDB), pour que la version d'essai se souvienne. */
+async function box<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+  const db = await new Promise<IDBDatabase>((ok, ko) => {
+    const o = indexedDB.open('ori-tane-essai', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('v');
+    o.onsuccess = () => ok(o.result);
+    o.onerror = () => ko(o.error);
+  });
+  return new Promise<T>((ok, ko) => {
+    const r = run(db.transaction('v', mode).objectStore('v'));
+    r.onsuccess = () => ok(r.result as T);
+    r.onerror = () => ko(r.error);
+  }).finally(() => db.close());
+}
+const read = <T>(k: Key) => box<T | undefined>('readonly', s => s.get(k));
+const write = (k: Key, v: unknown) => box<void>('readwrite', s => s.put(v, k));
+
+@Injectable()
+export class DemoBackend extends Backend {
+  readonly demo = true;
+  readonly ready = true;
+  async loadContent(): Promise<unknown> { return (await read<unknown>('content')) ?? null; }
+
+  async register(r: Registration): Promise<RegisterResult> {
+    const plan = DEFAULT_CONTENT.plans.find(p => p.id === r.planId);
+    const row: RegistrationRow = {
+      id: r.id, createdAt: new Date().toISOString(), lang: r.lang, planName: plan?.name.fr ?? r.planId, planPrice: plan?.price ?? 0, name: r.name, birthDate: r.birthDate, phone: r.phone, email: r.email,
+      answers: QUESTIONS.map(q => ({ id: q.id, question: q.fr, answer: r.answers[q.id] })), injuryDetails: r.injuryDetails, otherDetails: r.otherDetails, signature: r.signature, signedOn: r.signedOn,
+      termsText: '', status: 'nouvelle', mailStatus: 'attente',
+    };
+    await write('rows', [row, ...((await read<RegistrationRow[]>('rows')) ?? [])]);
+    return 'demo';
+  }
+  async admin(): Promise<AdminBackend> { return new DemoAdmin(); }
+}
+
+class DemoAdmin extends AdminBackend {
+  readonly needsEmail = false;
+  async signIn(_email: string, password: string): Promise<SignInStep> {
+    if (password !== 'fenua') throw new AdminError('Mot de passe incorrect.');
+    return { step: 'done' };
+  }
+  async verifyCode(): Promise<void> { /* pas de deuxième étape dans la version d'essai */ }
+  async signOut(): Promise<void> { /* rien à fermer */ }
+  saveContent(patch: ContentPatch) { return write('content', patch); }
+  async uploadPhoto(photo: Blob): Promise<string> {
+    const src = await new Promise<string>((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result as string); f.onerror = () => ko(f.error); f.readAsDataURL(photo); });
+    await write('photos', [src, ...(await this.listPhotos())]);
+    return src;
+  }
+  async listPhotos() { return (await read<string[]>('photos')) ?? []; }
+  async registrations() { return (await read<RegistrationRow[]>('rows')) ?? []; }
+  async setStatus(id: string, status: Status) { await write('rows', (await this.registrations()).map(r => (r.id === id ? { ...r, status } : r))); }
+  async deleteRegistration(id: string) { await write('rows', (await this.registrations()).filter(r => r.id !== id)); }
+  async mailSettings() { return (await read<MailSettings>('mail')) ?? { notifyEmail: '', practiceInfo: { fr: '', en: '' } }; }
+  saveMailSettings(s: MailSettings) { return write('mail', s); }
+}

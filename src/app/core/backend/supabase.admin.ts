@@ -1,0 +1,96 @@
+import { type SupabaseClient, createClient } from '@supabase/supabase-js';
+import type { ContentPatch } from '../content/content.model';
+import { AdminBackend, AdminError, type MailSettings, type RegistrationRow, type SignInStep, type Status } from './backend';
+
+const BUCKET = 'photos';
+const fail = (message: string): never => { throw new AdminError(message); };
+
+export class SupabaseAdmin extends AdminBackend {
+  readonly needsEmail = true;
+  private readonly db: SupabaseClient;
+  private factorId = '';
+
+  constructor(url: string, key: string) {
+    super();
+    // La session vit dans l'onglet : fermer l'onglet déconnecte
+    this.db = createClient(url, key, { auth: { storage: sessionStorage, persistSession: true, detectSessionInUrl: false } });
+  }
+
+  async signIn(email: string, password: string): Promise<SignInStep> {
+    const { error } = await this.db.auth.signInWithPassword({ email, password });
+    if (error) fail(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : error.status === 400 ? 'Courriel ou mot de passe incorrect.' : 'Le serveur ne répond pas. Réessayez dans un moment.');
+    const { data: factors, error: e2 } = await this.db.auth.mfa.listFactors();
+    if (e2 || !factors) return fail('Le serveur ne répond pas. Réessayez dans un moment.');
+    const verified = factors.totp[0];
+    if (verified) { this.factorId = verified.id; return { step: 'code' }; }
+    // Un essai précédent jamais terminé bloquerait la nouvelle association
+    for (const f of factors.all.filter(f => f.status === 'unverified')) await this.db.auth.mfa.unenroll({ factorId: f.id });
+    const { data, error: e3 } = await this.db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Mode édition' });
+    if (e3 || !data) return fail('L’association du téléphone n’a pas abouti. Réessayez.');
+    this.factorId = data.id;
+    return { step: 'enroll', qr: data.totp.qr_code, secret: data.totp.secret };
+  }
+
+  async verifyCode(code: string): Promise<void> {
+    const { error } = await this.db.auth.mfa.challengeAndVerify({ factorId: this.factorId, code });
+    if (error) fail(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : 'Code incorrect ou expiré. Essayez le code affiché maintenant.');
+    const { data, error: e2 } = await this.db.rpc('is_admin');
+    if (e2 || data !== true) { await this.signOut(); fail('Ce compte n’a pas accès au mode édition.'); }
+  }
+
+  private async explain(message: string): Promise<never> {
+    const { data } = await this.db.auth.getUser();
+    throw data.user ? new AdminError(message) : new AdminError('Votre session est terminée. Reconnectez-vous pour enregistrer.', true);
+  }
+
+  async signOut(): Promise<void> { await this.db.auth.signOut({ scope: 'local' }); }
+
+  async saveContent(patch: ContentPatch): Promise<void> {
+    // « select » confirme qu'une ligne a vraiment changé : une session expirée ne renvoie rien
+    const { data, error } = await this.db.from('site_content').update({ data: patch }).eq('id', 1).select('id');
+    if (error || !data?.length) await this.explain('L’enregistrement n’a pas abouti. Vos changements sont toujours là : réessayez.');
+  }
+
+  async uploadPhoto(photo: Blob): Promise<string> {
+    const path = `${crypto.randomUUID()}.webp`;
+    const { error } = await this.db.storage.from(BUCKET).upload(path, photo, { contentType: 'image/webp', cacheControl: '31536000' });
+    if (error) await this.explain('La photo n’a pas pu être envoyée. Réessayez.');
+    return this.db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  async listPhotos(): Promise<string[]> {
+    const { data, error } = await this.db.storage.from(BUCKET).list('', { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+    if (error) return fail('La bibliothèque n’a pas pu être chargée.');
+    return (data ?? []).filter(f => f.name.endsWith('.webp')).map(f => this.db.storage.from(BUCKET).getPublicUrl(f.name).data.publicUrl);
+  }
+
+  async registrations(): Promise<RegistrationRow[]> {
+    const { data, error } = await this.db.from('registrations').select('*').order('created_at', { ascending: false }).limit(1000);
+    if (error || !data) return this.explain('Les inscriptions n’ont pas pu être chargées.');
+    return data.map(r => ({
+      id: r.id, createdAt: r.created_at, lang: r.lang, planName: r.plan_name, planPrice: Number(r.plan_price), name: r.name, birthDate: r.birth_date, phone: r.phone, email: r.email,
+      answers: r.answers, injuryDetails: r.injury_details, otherDetails: r.other_details, signature: r.signature, signedOn: r.signed_on, termsText: r.terms_text, status: r.status, mailStatus: r.mail_status,
+    }));
+  }
+
+  async setStatus(id: string, status: Status): Promise<void> {
+    const { data, error } = await this.db.from('registrations').update({ status }).eq('id', id).select('id');
+    if (error || !data?.length) fail('Le changement n’a pas été enregistré.');
+  }
+
+  async deleteRegistration(id: string): Promise<void> {
+    const { data, error } = await this.db.from('registrations').delete().eq('id', id).select('id');
+    if (error || !data?.length) fail('L’inscription n’a pas été supprimée.');
+  }
+
+  async mailSettings(): Promise<MailSettings> {
+    const { data, error } = await this.db.from('mail_settings').select('notify_email, practice_fr, practice_en').eq('id', 1).single();
+    if (error || !data) return fail('Les réglages n’ont pas pu être chargés.');
+    return { notifyEmail: data.notify_email, practiceInfo: { fr: data.practice_fr, en: data.practice_en } };
+  }
+
+  async saveMailSettings(s: MailSettings): Promise<void> {
+    const { data, error } = await this.db.from('mail_settings').update({ notify_email: s.notifyEmail, practice_fr: s.practiceInfo.fr, practice_en: s.practiceInfo.en }).eq('id', 1).select('id');
+    if (error || !data?.length) await this.explain('Les réglages n’ont pas été enregistrés.');
+  }
+}

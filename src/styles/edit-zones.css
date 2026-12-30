@@ -1,0 +1,13 @@
+/* Contours des zones modifiables, seulement en mode édition */
+.editing [data-edit] { outline: 1.5px dashed rgb(183 55 31 / .6); outline-offset: 3px; cursor: pointer; }
+.editing :is(.on-dark) [data-edit] { outline-color: rgb(240 197 82 / .8); }
+.editing :is([data-edit^='photo:'], [data-edit^='gallery:']) { outline: 2px dashed var(--gold); outline-offset: -6px; }
+@media (hover: hover) { .editing [data-edit]:hover { outline-style: solid; outline-width: 3px; } }
+.editing [data-edit].picked { outline: 4px solid var(--orange); }
+.editing .reveal { opacity: 1; transform: none; clip-path: none; }
+.editing .form-step[hidden] { display: block !important; margin-top: 40px; }
+.edit-chip { position: absolute; z-index: 12; right: 12px; top: 12px; min-height: 44px; padding: 8px 14px; background: var(--ink); color: var(--cream); border: 2px solid var(--cream); font: 700 15px/1.2 var(--body); cursor: pointer; }
+@media (hover: hover) { .edit-chip:hover { background: var(--leaf); } }
+.editing body { padding-bottom: 76px; }
+@media (min-width: 900px) { .editing.panel-open body { padding-right: 400px; } }
+@media (max-width: 899px) { .editing.panel-open body { padding-bottom: 60dvh; } }

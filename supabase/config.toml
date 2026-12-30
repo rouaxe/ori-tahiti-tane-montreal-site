@@ -1,0 +1,15 @@
+project_id = "ori-tahiti-tane-montreal"
+
+[auth]
+# Personne ne peut créer de compte depuis le site : les comptes de l'équipe se créent dans le tableau de bord.
+enable_signup = false
+minimum_password_length = 12
+jwt_expiry = 3600
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[functions.register]
+# Formulaire public : la fonction fait ses propres vérifications.
+verify_jwt = false

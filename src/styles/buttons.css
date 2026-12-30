@@ -1,0 +1,23 @@
+/* Au survol, la couleur glisse lentement de gauche à droite et le bouton s'inverse */
+.btn, .fill {
+  background-image: linear-gradient(var(--hover-bg), var(--hover-bg));
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-size: 0 100%;
+  transition: background-size 480ms cubic-bezier(.45, .05, .25, 1), color 360ms ease, border-color 360ms ease, transform 160ms var(--out);
+}
+.btn {
+  --tone: var(--leaf); --on: #fff; --hover-bg: var(--paper); --hover-ink: var(--tone);
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 26px;
+  border: 2px solid var(--tone); border-radius: 0; background-color: var(--tone); color: var(--on);
+  font: 700 17px/1.2 var(--body); text-decoration: none; cursor: pointer;
+}
+.btn.line { --hover-bg: var(--leaf); --hover-ink: #fff; background-color: transparent; color: inherit; border-color: currentColor; }
+.btn.small { min-height: 44px; padding: 8px 18px; font-size: 16px; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn:focus-visible { background-size: 100% 100%; color: var(--hover-ink); outline-color: var(--ink); }
+@media (hover: hover) {
+  .btn:not(:disabled):hover, .fill:hover { background-size: 100% 100%; color: var(--hover-ink); transition-delay: 70ms; }
+  .btn.line:hover { border-color: var(--leaf); }
+}

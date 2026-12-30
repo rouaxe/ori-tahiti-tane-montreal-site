@@ -1,0 +1,14 @@
+import type { Localized } from './registration.ts';
+
+/** Forfaits et engagements d'origine : le site les affiche, le serveur s'en sert pour remplir la fiche. */
+export interface Plan { id: string; name: Localized; price: number; unit: Localized; description: Localized; featured?: boolean }
+
+const t = (fr: string, en: string): Localized => ({ fr, en });
+
+export const DEFAULT_PLANS: Plan[] = [
+  { id: 'decouverte', name: t('Séance découverte', 'Trial class'), price: 15, unit: t('la séance', 'per class'), description: t('Un cours unique pour découvrir le rythme et les pas de base. Lance prêtée sur place.', 'A single class to discover the rhythm and basic steps. Spear lent on site.') },
+  { id: 'mensuel', featured: true, name: t('Forfait mensuel', 'Monthly plan'), price: 50, unit: t('par mois', 'per month'), description: t('4 séances par mois : pas fondamentaux, chorégraphies collectives et suivi régulier.', '4 classes a month: core steps, group choreography and steady coaching.') },
+  { id: 'trimestriel', name: t('Forfait trimestriel', 'Three-month plan'), price: 130, unit: t('pour 3 mois', 'for 3 months'), description: t('12 séances, environ 10,80 $ chacune : lance, chants et préparation à la scène.', '12 classes, about $10.80 each: spear, chants and stage preparation.') },
+];
+export const TERMS = t('J’accepte les conditions : les abonnements ne sont pas remboursables.', 'I accept the terms: subscriptions are non-refundable.');
+export const HEALTH_CONSENT = t('J’accepte que le collectif conserve mes réponses de santé, seulement pour ma sécurité pendant les cours. Je peux demander à les consulter, à les corriger ou à les faire supprimer.', 'I agree that the collective keeps my health answers, only for my safety during classes. I can ask to see, correct or delete them.');

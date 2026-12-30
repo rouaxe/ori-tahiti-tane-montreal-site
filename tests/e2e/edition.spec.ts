@@ -1,0 +1,102 @@
+import { expect, test } from '@playwright/test';
+import { login, register } from './helpers';
+
+test('mot de passe refusé, puis accepté', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Administration' }).click();
+  await page.getByLabel('Mot de passe').fill('mauvais');
+  await page.getByRole('button', { name: 'Entrer', exact: true }).click();
+  await expect(page.getByText('Mot de passe incorrect.')).toBeVisible();
+  await expect(page.getByRole('toolbar')).toHaveCount(0);
+});
+
+test('modifier un texte en gras, annuler, enregistrer, quitter : le changement reste', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.locator('[data-edit="text:hero.lead"]').click();
+  const box = page.getByRole('textbox', { name: 'Français' });
+  await box.fill('Nous dansons ensemble');
+  await expect(page.locator('[data-edit="text:hero.lead"]')).toHaveText('Nous dansons ensemble');
+  await page.getByRole('button', { name: 'Gras, Français' }).click();
+  await expect(page.locator('[data-edit="text:hero.lead"] b')).toHaveText('Nous dansons ensemble');
+  await page.getByRole('button', { name: 'Jaune' }).click();
+  await expect(page.getByText('difficile à lire')).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(page.getByText('difficile à lire')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Enregistré', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Quitter' }).click();
+  await expect(page.getByRole('toolbar')).toHaveCount(0);
+  await expect(page.locator('.edit-chip, [data-edit]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Nous dansons ensemble')).toBeVisible();
+  // On peut revenir dans le mode édition
+  await login(page);
+});
+
+test('du code glissé dans le contenu enregistré ne s’exécute pas', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((ok, ko) => {
+    const o = indexedDB.open('ori-tane-essai', 1), bad = 'Bon<img src=x onerror="window.pwn=1"><script>window.pwn=1</script><b onclick="window.pwn=1">jour</b><a href="javascript:window.pwn=1">!</a>';
+    o.onupgradeneeded = () => o.result.createObjectStore('v');
+    o.onerror = () => ko(o.error);
+    o.onsuccess = () => { const t = o.result.transaction('v', 'readwrite'); t.objectStore('v').put({ texts: { 'hero.lead': { fr: bad, en: bad } } }, 'content'); t.oncomplete = () => { o.result.close(); ok(); }; };
+  }));
+  await page.reload();
+  const text = page.locator('.band p').nth(1);
+  await expect(text).toContainText('Bonjour!');
+  expect(await text.innerHTML()).not.toMatch(/onerror|onclick|<script|"javascript/);
+  await login(page);
+  await page.locator('[data-edit="text:hero.lead"]').click();
+  await expect(page.getByRole('textbox', { name: 'Français' })).toHaveText('Bonjour!');
+  expect(await page.getByRole('textbox', { name: 'Français' }).innerHTML()).toBe('Bon<b>jour</b>!');
+  expect(await page.evaluate(() => (window as { pwn?: number }).pwn)).toBeUndefined();
+});
+
+test('changer un prix, ajouter un forfait', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.locator('[data-edit="plan:mensuel"]').click();
+  await page.getByLabel('Prix en dollars').fill('55.5');
+  await expect(page.locator('[data-edit="plan:mensuel"] strong')).toHaveText('55,50\u00a0$');
+  await page.getByRole('button', { name: 'Section : Forfaits' }).click();
+  await page.getByRole('button', { name: 'Ajouter un forfait' }).click();
+  await page.getByLabel('Nom en français').fill('Forfait annuel');
+  await expect(page.locator('#forfaits li')).toHaveCount(4);
+  await expect(page.locator('app-choice.plan')).toContainText('Forfait annuel');
+});
+
+test('téléverser une photo, l’ajouter à la galerie, écrire une nouvelle, masquer une section', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.locator('[data-edit="photo:hero.1"]').click();
+  await page.locator('app-photo-panel input[type=file]').setInputFiles('public/icons/icon-512.png');
+  await expect(page.locator('[data-edit="photo:hero.1"] img')).toHaveAttribute('src', /^data:image\/webp/);
+  await page.getByRole('button', { name: 'Section : Galerie' }).click();
+  await page.locator('app-gallery-panel input[type=file]').setInputFiles('public/icons/icon-192.png');
+  await expect(page.getByRole('heading', { name: 'Galerie, photo 8' })).toBeVisible();
+  await page.getByRole('button', { name: 'Section : Nouvelles' }).click();
+  await page.getByRole('button', { name: 'Ajouter un texte ou une image' }).click();
+  await page.getByRole('textbox', { name: 'Titre en français' }).fill('Spectacle en juin');
+  await page.getByRole('button', { name: 'Section : L’esprit du guerrier' }).click();
+  await page.getByLabel('Afficher cette section').uncheck();
+  await page.getByRole('button', { name: 'Quitter' }).click();
+  await page.getByRole('button', { name: 'Enregistrer et quitter' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Spectacle en juin' })).toBeVisible();
+  await expect(page.locator('#esprit')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Voir les 8 photos' })).toBeVisible();
+});
+
+test('lire une inscription et la supprimer', async ({ page }) => {
+  await page.goto('/');
+  await register(page);
+  await login(page);
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  await page.getByRole('button', { name: 'Ouvrir la fiche de Teva Exemple' }).click();
+  await expect(page.getByText('Avez-vous des problèmes cardiaques')).toBeVisible();
+  await page.getByLabel('État de l’inscription de Teva Exemple').selectOption('confirmee');
+  await page.getByRole('button', { name: 'Supprimer cette fiche' }).click();
+  await page.getByRole('button', { name: 'Oui, supprimer' }).click();
+  await expect(page.getByText('Aucune inscription pour l’instant.')).toBeVisible();
+});

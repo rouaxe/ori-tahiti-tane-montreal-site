@@ -1,0 +1,55 @@
+import type { Answer, Lang, Localized, Registration } from '@shared/registration';
+import type { ContentPatch } from '../content/content.model';
+
+export type RegisterResult = 'mailed' | 'saved' | 'demo';
+export class RegisterError extends Error {
+  constructor(readonly reason: 'busy' | 'fields' | 'network') { super(reason); }
+}
+
+/** Ce que le site public demande au serveur. */
+export abstract class Backend {
+  abstract readonly demo: boolean;
+  /** Faux tant que le serveur n'est pas configuré : l'inscription est alors fermée. */
+  abstract readonly ready: boolean;
+  abstract loadContent(): Promise<unknown>;
+  abstract register(r: Registration): Promise<RegisterResult>;
+  /** Chargé seulement à l'ouverture du mode édition. */
+  abstract admin(): Promise<AdminBackend>;
+}
+
+export type SignInStep =
+  | { step: 'done' }
+  | { step: 'code' }
+  /** Première connexion : on associe une application d'authentification. */
+  | { step: 'enroll'; qr: string; secret: string };
+
+export type Status = 'nouvelle' | 'confirmee' | 'archivee';
+export interface RegistrationRow {
+  id: string; createdAt: string; lang: Lang; planName: string; planPrice: number;
+  name: string; birthDate: string; phone: string; email: string;
+  answers: { id: string; question: string; answer: Answer }[];
+  injuryDetails: string; otherDetails: string; signature: string; signedOn: string; termsText: string;
+  status: Status; mailStatus: 'envoye' | 'echec' | 'attente';
+}
+export interface MailSettings { notifyEmail: string; practiceInfo: Localized }
+
+export class AdminError extends Error {
+  /** La session est finie : il faut se reconnecter, sans perdre le travail en cours. */
+  constructor(message: string, readonly expired = false) { super(message); }
+}
+
+/** Ce que l'équipe peut faire, une fois connectée. Le serveur revérifie chaque droit. */
+export abstract class AdminBackend {
+  abstract readonly needsEmail: boolean;
+  abstract signIn(email: string, password: string): Promise<SignInStep>;
+  abstract verifyCode(code: string): Promise<void>;
+  abstract signOut(): Promise<void>;
+  abstract saveContent(patch: ContentPatch): Promise<void>;
+  abstract uploadPhoto(photo: Blob): Promise<string>;
+  abstract listPhotos(): Promise<string[]>;
+  abstract registrations(): Promise<RegistrationRow[]>;
+  abstract setStatus(id: string, status: Status): Promise<void>;
+  abstract deleteRegistration(id: string): Promise<void>;
+  abstract mailSettings(): Promise<MailSettings>;
+  abstract saveMailSettings(s: MailSettings): Promise<void>;
+}
