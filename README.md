@@ -36,6 +36,8 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
 
 ## Mettre en ligne la première fois
 
+État au 30 décembre 2026 : projet `site-ori-tahiti-canada` (`abfhoywswdvchpltpgnt`), tables et fonction « register » installées, site relié (étapes 1, 2 en partie, et 5). La migration a été appliquée sans la CLI : avant un premier `db push`, comparer avec `supabase migration list`. Restent les réglages de connexion et de courriel (`config push`), le secret, le compte de l'équipe et GitHub Pages.
+
 1. **Créer le projet Supabase** sur [supabase.com](https://supabase.com), région **Canada (Central)**.
 2. **Installer les tables et la fonction**, avec la [CLI Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started) :
    ```bash
@@ -44,11 +46,11 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
    SMTP_PASS='...' supabase config push
    supabase functions deploy register
    ```
-3. **Donner les secrets à la fonction** (jamais dans le dépôt) :
+3. **Donner le mot de passe des courriels à la fonction** (jamais dans le dépôt) :
    ```bash
-   supabase secrets set ALLOWED_ORIGINS=https://rouaxe.github.io SITE_URL=https://rouaxe.github.io/ori-tahiti-tane-montreal-site/ \
-     IP_SALT="$(openssl rand -hex 32)" SMTP_HOST=smtp.gmail.com SMTP_USER=oritahititane.mtl@gmail.com SMTP_PASS=... MAIL_FROM="‘Ori Tahiti Tāne Montréal <oritahititane.mtl@gmail.com>"
+   supabase secrets set SMTP_PASS=...
    ```
+   Les autres réglages ont une valeur par défaut dans `supabase/functions/register/index.ts` : `ALLOWED_ORIGINS`, `SITE_URL`, `SMTP_HOST`, `SMTP_USER`, `MAIL_FROM`.
    `SMTP_PASS` est un [mot de passe d'application Google](https://support.google.com/accounts/answer/185833), qui demande la validation en deux étapes. Un autre service convient aussi. Le serveur de courriel doit accepter le port 465, car Supabase bloque les ports 25 et 587.
 4. **Créer le compte de l'équipe** : tableau de bord, *Authentication → Users → Add user*, puis dans l'éditeur SQL :
    ```sql

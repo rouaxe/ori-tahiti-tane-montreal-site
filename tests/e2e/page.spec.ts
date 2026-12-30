@@ -6,6 +6,7 @@ test('le site construit s’affiche sans erreur, en français et en anglais, sou
   const problems: string[] = [];
   page.on('console', m => { if (['error', 'warning'].includes(m.type())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(e.message));
+  await page.route('https://*.supabase.co/**', r => r.fulfill({ json: [{ data: {} }] }));
   await page.route('https://www.google.com/**', r => r.fulfill({ contentType: 'text/html', body: 'carte' }));
   for (const [url, lang, h2] of [[LIVE, 'fr', 'L’esprit du guerrier'], [LIVE + 'en/', 'en', 'The spirit of the warrior']]) {
     await page.goto(url);
@@ -101,4 +102,18 @@ test('des clics rapides sur les flèches ne sélectionnent pas la photo', async 
   await page.getByRole('button', { name: 'Photo suivante' }).click({ clickCount: 3 });
   await expect(page.getByRole('dialog').getByText('4 / 7')).toBeVisible();
   expect(await page.evaluate(() => getSelection()?.type)).not.toBe('Range');
+});
+
+test('un lien du menu s’arrête juste au-dessus du titre', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (const id of ['esprit', 'galerie', 'forfaits', 'conditions', 'inscription']) {
+    const menu = page.locator('header summary');
+    if (await menu.isVisible()) await menu.click();
+    await page.locator(`header a[href$="#${id}"]:visible`).first().click();
+    const gap = await page.evaluate(id => document.querySelector(`#${id} h2`)!.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom, id);
+    expect(gap, id).toBeGreaterThanOrEqual(0);
+    expect(gap, id).toBeLessThan(48);
+    if (id !== 'inscription' && !(await menu.isVisible())) await expect(page.locator('header .bar [aria-current]')).toHaveAttribute('href', `#${id}`);
+  }
 });

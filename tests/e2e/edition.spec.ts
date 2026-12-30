@@ -221,3 +221,15 @@ test('trier les inscriptions par paiement', async ({ page }) => {
   await head.click();
   await expect(first).toContainText('Manu Exemple');
 });
+
+test('la recherche et les titres restent en place quand la liste défile', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  await page.getByRole('button', { name: 'Ouvrir la fiche de Manutea (exemple)' }).click();
+  const search = page.getByLabel('Chercher un nom, un courriel ou un forfait'), head = page.getByRole('columnheader', { name: 'Paiement' });
+  const [a, b] = [await search.boundingBox(), await head.boundingBox()];
+  await page.getByRole('cell', { name: 'Signature', exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('cell', { name: 'Signature', exact: true })).toBeInViewport();
+  expect([await search.boundingBox(), await head.boundingBox()]).toEqual([a, b]);
+});

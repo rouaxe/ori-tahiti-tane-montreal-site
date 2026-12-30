@@ -56,10 +56,11 @@ export class SiteHeader {
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       const seen = new Map<string, boolean>();
+      // La section en cours est celle qui passe au quart de l'écran, juste sous le menu
       const spy = new IntersectionObserver(es => {
         es.forEach(e => seen.set(e.target.id, e.isIntersecting));
         this.current.set(this.links.find(l => seen.get(l)) ?? '');
-      }, { rootMargin: '-45% 0px -50% 0px' });
+      }, { root: document, rootMargin: '-25% 0px -74% 0px' });
       this.links.forEach(l => { const s = document.getElementById(l); if (s) spy.observe(s); });
       destroy.onDestroy(() => spy.disconnect());
     });

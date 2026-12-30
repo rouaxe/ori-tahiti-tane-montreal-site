@@ -17,8 +17,9 @@ h3 { font-size: 28px; line-height: 1.24; letter-spacing: .01em; }
 [hidden] { display: none !important; }
 
 .wrap { max-width: 1240px; margin: 0 auto; padding-inline: var(--gutter); }
-.section { display: block; position: relative; scroll-margin-top: 78px; }
-.section > .wrap { padding-block: clamp(64px, 8vw, 112px); }
+/* Un lien du menu s'arrête sur le titre, 24 px sous la barre de 90 px : la marge du haut de la section passe derrière la barre */
+.section { --pad: clamp(64px, 8vw, 112px); display: block; position: relative; scroll-margin-top: calc(90px + 24px - var(--pad)); }
+.section > .wrap { padding-block: var(--pad); }
 .section.masked { opacity: .35; }
 .head { display: grid; gap: 14px; max-width: 760px; margin-bottom: 48px; }
 .head p { font-size: 19px; max-width: 60ch; }
