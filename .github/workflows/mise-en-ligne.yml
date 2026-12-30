@@ -16,7 +16,7 @@ jobs:
     uses: ./.github/workflows/verification.yml
   construire:
     needs: verifier
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       pret: ${{ steps.config.outputs.pret }}
     steps:
@@ -40,7 +40,7 @@ jobs:
   publier:
     needs: construire
     if: needs.construire.outputs.pret == 'oui'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write

@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   code:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,7 +21,7 @@ jobs:
       - run: npm run test:db
       - run: npm audit --omit=dev --audit-level=high
   site:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
