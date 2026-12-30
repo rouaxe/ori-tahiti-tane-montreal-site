@@ -186,9 +186,38 @@ test('lire une inscription et la supprimer', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Inscriptions' }).click();
   await page.getByRole('button', { name: 'Ouvrir la fiche de Teva Exemple' }).click();
-  await expect(page.getByText('Avez-vous des problèmes cardiaques')).toBeVisible();
+  const answers = page.getByRole('table').filter({ hasText: 'Partie' }).last();
+  await expect(answers.getByRole('row')).toHaveCount(1 + 6 + 12 + 1);
+  await expect(answers.getByRole('row', { name: /Avez-vous des problèmes cardiaques.* Non/ })).toBeVisible();
+  await answers.getByRole('columnheader', { name: 'Réponse' }).click();
+  await expect(answers.getByRole('row').nth(1)).toContainText('1992-05-14');
+  await page.getByLabel('Paiement reçu de Teva Exemple').check();
+  await expect(page.getByText('Payé', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  await expect(page.getByLabel('Paiement reçu de Teva Exemple')).toBeChecked();
+  await page.getByRole('button', { name: 'Ouvrir la fiche de Teva Exemple' }).click();
   await page.getByLabel('État de l’inscription de Teva Exemple').selectOption('confirmee');
   await page.getByRole('button', { name: 'Supprimer cette fiche' }).click();
   await page.getByRole('button', { name: 'Oui, supprimer' }).click();
   await expect(page.getByText('Aucune inscription pour l’instant.')).toBeVisible();
+});
+
+test('trier les inscriptions par paiement', async ({ page }) => {
+  await page.goto('/');
+  await register(page);
+  await login(page);
+  await page.evaluate(() => new Promise<void>((ok, ko) => {
+    const o = indexedDB.open('ori-tane-essai', 1);
+    o.onsuccess = () => {
+      const s = o.result.transaction('v', 'readwrite').objectStore('v'), g = s.get('rows');
+      g.onsuccess = () => { const p = s.put([g.result[0], { ...g.result[0], id: 'autre', name: 'Manu Exemple', paid: true }], 'rows'); p.onsuccess = () => ok(); p.onerror = () => ko(p.error); };
+    };
+  }));
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  const first = page.getByRole('row').nth(1), head = page.getByRole('columnheader', { name: 'Paiement' });
+  await head.click();
+  await expect(first).toContainText('Teva Exemple');
+  await head.click();
+  await expect(first).toContainText('Manu Exemple');
 });

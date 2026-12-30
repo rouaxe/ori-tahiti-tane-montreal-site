@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
-import { advance, answerAll, fillContact, login, next } from './helpers';
+import { advance, answerAll, fillContact, login, next, register } from './helpers';
 
 const check = async (page: Page, label: string) => {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -53,4 +53,13 @@ test('la galerie et le mode édition', async ({ page }) => {
   await page.getByRole('button', { name: 'Inscriptions' }).click();
   await page.getByText('Aucune inscription pour l’instant.').waitFor();
   await check(page, 'inscriptions');
+});
+test('les réponses dépliées', async ({ page }) => {
+  await page.goto('/');
+  await register(page);
+  await login(page);
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  await page.getByRole('button', { name: 'Ouvrir la fiche de Teva Exemple' }).click();
+  await page.getByText('Réponses de Teva Exemple').waitFor();
+  await check(page, 'réponses');
 });

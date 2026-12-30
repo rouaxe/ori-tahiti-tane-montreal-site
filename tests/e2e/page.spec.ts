@@ -94,3 +94,11 @@ test('un nom écrit avant la fin du chargement n’est pas perdu', async ({ page
   await page.locator('app-registration-form button[type=submit]').click();
   await expect(page.getByText('Il manque 4 réponses')).toBeVisible();
 });
+
+test('des clics rapides sur les flèches ne sélectionnent pas la photo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Voir les 7 photos' }).click();
+  await page.getByRole('button', { name: 'Photo suivante' }).click({ clickCount: 3 });
+  await expect(page.getByRole('dialog').getByText('4 / 7')).toBeVisible();
+  expect(await page.evaluate(() => getSelection()?.type)).not.toBe('Range');
+});

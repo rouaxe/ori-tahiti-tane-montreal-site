@@ -1,6 +1,6 @@
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import type { ContentPatch } from '../content/content.model';
-import { AdminBackend, AdminError, type MailSettings, type RegistrationRow, type SignInStep, type Status } from './backend';
+import { AdminBackend, AdminError, type MailSettings, type RegistrationChange, type RegistrationRow, type SignInStep } from './backend';
 
 const BUCKET = 'photos';
 const fail = (message: string): never => { throw new AdminError(message); };
@@ -105,12 +105,12 @@ export class SupabaseAdmin extends AdminBackend {
     if (error || !data) return this.explain('Les inscriptions n’ont pas pu être chargées.');
     return data.map(r => ({
       id: r.id, createdAt: r.created_at, lang: r.lang, planName: r.plan_name, planPrice: Number(r.plan_price), name: r.name, birthDate: r.birth_date, phone: r.phone, email: r.email,
-      answers: r.answers, injuryDetails: r.injury_details, otherDetails: r.other_details, signature: r.signature, signedOn: r.signed_on, termsText: r.terms_text, status: r.status, mailStatus: r.mail_status,
+      answers: r.answers, injuryDetails: r.injury_details, otherDetails: r.other_details, signature: r.signature, signedOn: r.signed_on, termsText: r.terms_text, status: r.status, paid: r.paid, mailStatus: r.mail_status,
     }));
   }
 
-  async setStatus(id: string, status: Status): Promise<void> {
-    const { data, error } = await this.db.from('registrations').update({ status }).eq('id', id).select('id');
+  async updateRegistration(id: string, change: RegistrationChange): Promise<void> {
+    const { data, error } = await this.db.from('registrations').update(change).eq('id', id).select('id');
     if (error || !data?.length) fail('Le changement n’a pas été enregistré.');
   }
 

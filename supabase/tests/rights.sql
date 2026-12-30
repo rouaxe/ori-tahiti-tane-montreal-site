@@ -17,6 +17,7 @@ select public.t_is('visiteur lit le contenu', public.t_try('select data from pub
 select public.t_is('visiteur change le contenu', public.t_try($$update public.site_content set data = '{}'$$), 'refusé');
 select public.t_is('visiteur lit les inscriptions', public.t_try('select * from public.registrations'), 'refusé');
 select public.t_is('visiteur écrit une inscription', public.t_try($$insert into public.registrations (id) values (gen_random_uuid())$$), 'refusé');
+select public.t_is('visiteur se dit payé', public.t_try($$update public.registrations set paid = true$$), 'refusé');
 select public.t_is('visiteur lit les courriels', public.t_try('select * from public.mail_settings'), 'refusé');
 select public.t_is('visiteur lit les admins', public.t_try('select * from public.admins'), 'refusé');
 select public.t_is('visiteur lit l''historique', public.t_try('select * from public.site_content_history'), 'refusé');
@@ -42,6 +43,7 @@ select public.t_is('équipe lit les inscriptions', public.t_try('select * from p
 select public.t_is('équipe change le contenu', public.t_try($$update public.site_content set data = '{"a":2}'$$), '1');
 select public.t_is('équipe lit l''historique', public.t_try('select * from public.site_content_history'), '1');
 select public.t_is('équipe change l''état', public.t_try($$update public.registrations set status = 'confirmee'$$), '1');
+select public.t_is('équipe note un paiement', public.t_try($$update public.registrations set paid = true$$), '1');
 select public.t_is('équipe réécrit des réponses de santé', public.t_try($$update public.registrations set answers = '[]'$$), 'refusé');
 select public.t_is('équipe règle les courriels', public.t_try($$update public.mail_settings set notify_email = 'x@y.ca'$$), '1');
 select public.t_is('courriel piégé', public.t_try($$update public.mail_settings set notify_email = E'x@y.ca\nBcc: z@z.ca'$$), 'refusé');

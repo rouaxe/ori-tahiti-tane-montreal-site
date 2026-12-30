@@ -1,6 +1,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--body); color-scheme: light; -webkit-user-select: none; user-select: none; }
+/* Le navigateur rend le contenu des fenêtres sélectionnable : des clics rapides sur les flèches bleuissaient la photo */
+dialog { -webkit-user-select: none; user-select: none; }
 :is(h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset) { margin: 0; padding: 0; border: 0; min-width: 0; }
 :is(ul, ol) { list-style: none; }
 a { color: inherit; }

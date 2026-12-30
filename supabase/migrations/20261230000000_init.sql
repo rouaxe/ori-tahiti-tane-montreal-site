@@ -96,13 +96,14 @@ create table public.registrations (
   signature text not null check (length(signature) between 2 and 120),
   signed_on date not null,
   status text not null default 'nouvelle' check (status in ('nouvelle', 'confirmee', 'archivee')),
+  paid boolean not null default false,
   mail_status text not null default 'attente' check (mail_status in ('attente', 'envoye', 'echec'))
 );
 create index registrations_recent on public.registrations (created_at desc);
 alter table public.registrations enable row level security;
 revoke all on public.registrations from anon, authenticated;
 grant select, delete on public.registrations to authenticated;
-grant update (status) on public.registrations to authenticated;
+grant update (status, paid) on public.registrations to authenticated;
 create policy "l'équipe lit les inscriptions" on public.registrations for select to authenticated using ((select public.is_admin()));
 create policy "l'équipe change l'état" on public.registrations for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "l'équipe supprime une fiche" on public.registrations for delete to authenticated using ((select public.is_admin()));

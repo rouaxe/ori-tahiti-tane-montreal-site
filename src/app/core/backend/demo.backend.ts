@@ -3,7 +3,7 @@ import { TEAM_EMAIL } from '@shared/defaults';
 import { QUESTIONS, type Registration } from '@shared/registration';
 import type { ContentPatch } from '../content/content.model';
 import { DEFAULT_CONTENT } from '../content/default-content';
-import { AdminBackend, AdminError, Backend, type MailSettings, type RegisterResult, type RegistrationRow, type SignInStep, type Status } from './backend';
+import { AdminBackend, AdminError, Backend, type MailSettings, type RegisterResult, type RegistrationChange, type RegistrationRow, type SignInStep } from './backend';
 
 type Key = 'content' | 'rows' | 'photos' | 'mail' | 'password';
 
@@ -35,7 +35,7 @@ export class DemoBackend extends Backend {
     const row: RegistrationRow = {
       id: r.id, createdAt: new Date().toISOString(), lang: r.lang, planName: plan?.name.fr ?? r.planId, planPrice: plan?.price ?? 0, name: r.name, birthDate: r.birthDate, phone: r.phone, email: r.email,
       answers: QUESTIONS.map(q => ({ id: q.id, question: q.fr, answer: r.answers[q.id] })), injuryDetails: r.injuryDetails, otherDetails: r.otherDetails, signature: r.signature, signedOn: r.signedOn,
-      termsText: '', status: 'nouvelle', mailStatus: 'attente',
+      termsText: '', status: 'nouvelle', paid: false, mailStatus: 'attente',
     };
     await write('rows', [row, ...((await read<RegistrationRow[]>('rows')) ?? [])]);
     return 'demo';
@@ -69,8 +69,8 @@ class DemoAdmin extends AdminBackend {
     return src;
   }
   async listPhotos() { return (await read<string[]>('photos')) ?? []; }
-  async registrations() { return (await read<RegistrationRow[]>('rows')) ?? []; }
-  async setStatus(id: string, status: Status) { await write('rows', (await this.registrations()).map(r => (r.id === id ? { ...r, status } : r))); }
+  async registrations() { return ((await read<RegistrationRow[]>('rows')) ?? []).map(r => ({ ...r, paid: !!r.paid })); }
+  async updateRegistration(id: string, change: RegistrationChange) { await write('rows', (await this.registrations()).map(r => (r.id === id ? { ...r, ...change } : r))); }
   async deleteRegistration(id: string) { await write('rows', (await this.registrations()).filter(r => r.id !== id)); }
   async mailSettings() { return (await read<MailSettings>('mail')) ?? { notifyEmail: TEAM_EMAIL, practiceInfo: { fr: '', en: '' } }; }
   saveMailSettings(s: MailSettings) { return write('mail', s); }

@@ -29,8 +29,10 @@ export interface RegistrationRow {
   name: string; birthDate: string; phone: string; email: string;
   answers: { id: string; question: string; answer: Answer }[];
   injuryDetails: string; otherDetails: string; signature: string; signedOn: string; termsText: string;
-  status: Status; mailStatus: 'envoye' | 'echec' | 'attente';
+  status: Status; paid: boolean; mailStatus: 'envoye' | 'echec' | 'attente';
 }
+/** Ce que l'équipe peut changer dans une inscription. Les réponses de la personne restent telles quelles. */
+export type RegistrationChange = Partial<Pick<RegistrationRow, 'status' | 'paid'>>;
 export interface MailSettings { notifyEmail: string; practiceInfo: Localized }
 
 export class AdminError extends Error {
@@ -55,7 +57,7 @@ export abstract class AdminBackend {
   abstract uploadPhoto(photo: Blob): Promise<string>;
   abstract listPhotos(): Promise<string[]>;
   abstract registrations(): Promise<RegistrationRow[]>;
-  abstract setStatus(id: string, status: Status): Promise<void>;
+  abstract updateRegistration(id: string, change: RegistrationChange): Promise<void>;
   abstract deleteRegistration(id: string): Promise<void>;
   abstract mailSettings(): Promise<MailSettings>;
   abstract saveMailSettings(s: MailSettings): Promise<void>;
