@@ -33,7 +33,7 @@ export async function register(p: Page) {
 }
 export async function login(p: Page) {
   await p.getByRole('button', { name: 'Administration' }).click();
-  await p.getByLabel('Mot de passe').fill('fenua');
+  await p.getByLabel('Mot de passe', { exact: true }).fill('fenua');
   await p.getByRole('button', { name: 'Entrer', exact: true }).click();
   await expect(p.getByRole('toolbar', { name: 'Mode édition' })).toBeVisible();
 }

@@ -20,6 +20,6 @@ export function confirmationMail(m: MailInput, replyTo: string): Mail {
 }
 
 /** Avis pour l'équipe : juste de quoi savoir qu'une fiche attend sur le site. */
-export function noticeMail(m: MailInput, to: string, siteUrl: string): Mail {
-  return { to, subject: `Nouvelle inscription : ${m.name}`, text: `${m.name} vient de s’inscrire. Forfait : ${plain(m.planName)}.\n\nLe questionnaire de santé se lit sur le site, dans le mode édition, bouton « Inscriptions » :\n${siteUrl}` };
+export function noticeMail(m: MailInput, to: string, siteUrl: string, last = false): Mail {
+  return { to, subject: `Nouvelle inscription : ${m.name}`, text: `${m.name} vient de s’inscrire. Forfait : ${plain(m.planName)}.\n\nLe questionnaire de santé se lit sur le site, dans le mode édition, bouton « Inscriptions » :\n${siteUrl}${last ? '\n\nC’est le dernier avis pour aujourd’hui : il y a déjà beaucoup d’inscriptions. Les suivantes se voient seulement sur le site.' : ''}` };
 }

@@ -6,6 +6,26 @@ enable_signup = false
 minimum_password_length = 12
 jwt_expiry = 3600
 
+[auth.email]
+otp_length = 6
+otp_expiry = 3600
+max_frequency = "1m"
+
+# Courriels de connexion envoyés par la même boîte que les inscriptions
+[auth.email.smtp]
+enabled = true
+host = "smtp.gmail.com"
+port = 465
+user = "oritahititane.mtl@gmail.com"
+pass = "env(SMTP_PASS)"
+admin_email = "oritahititane.mtl@gmail.com"
+sender_name = "‘Ori Tahiti Tāne Montréal"
+
+# « Mot de passe oublié » : un code à recopier, sans lien à suivre
+[auth.email.template.recovery]
+subject = "Votre code pour changer de mot de passe"
+content_path = "./supabase/templates/recovery.html"
+
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true

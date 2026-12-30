@@ -7,6 +7,7 @@ import { GalleryPanel } from './gallery-panel';
 import { LoginDialog } from './login-dialog';
 import { MailPanel } from './mail-panel';
 import { NewsPanel } from './news-panel';
+import { PasswordPanel } from './password-panel';
 import { PhotoPanel } from './photo-panel';
 import { PlanPanel } from './plan-panel';
 import { RegistrationsTable } from './registrations-table';
@@ -19,7 +20,7 @@ const IDLE = 30 * 60_000;
 /** Mode édition du site : connexion, zones cliquables, panneau et barre d'outils. Chargé seulement à la demande. */
 @Component({
   selector: 'app-edit-mode',
-  imports: [GalleryPanel, LoginDialog, MailPanel, NewsPanel, PhotoPanel, PlanPanel, RegistrationsTable, SectionPanel, TextPanel],
+  imports: [GalleryPanel, LoginDialog, MailPanel, NewsPanel, PasswordPanel, PhotoPanel, PlanPanel, RegistrationsTable, SectionPanel, TextPanel],
   providers: [EditorStore],
   template: `
     @if (asking() && editor.admin(); as admin) { <app-login [admin]="admin" [reason]="reason()" (entered)="enter()" (cancelled)="cancelLogin()" /> }
@@ -30,6 +31,7 @@ const IDLE = 30 * 60_000;
         <button type="button" [disabled]="!editor.canUndo()" (click)="editor.undo()">Annuler</button>
         <button type="button" (click)="list.set(true)">Inscriptions</button>
         <button type="button" (click)="pick({ kind: 'mail', key: '' })">Courriels</button>
+        <button type="button" (click)="pick({ kind: 'password', key: '' })">Mot de passe</button>
         <button type="button" class="main" [disabled]="!editor.dirty() || editor.busy()" (click)="editor.save()">{{ editor.busy() ? 'Envoi…' : 'Enregistrer' }}</button>
         <button type="button" (click)="quit()">Quitter</button>
       </div>
@@ -38,7 +40,7 @@ const IDLE = 30 * 60_000;
           <div class="top"><h2 id="pan-t" tabindex="-1">{{ title() }}</h2><button type="button" (click)="close()">Fermer</button></div>
           @switch (t.kind) {
             @case ('text') { <app-text-panel [key]="t.key" /> } @case ('photo') { <app-photo-panel [key]="t.key" /> } @case ('gallery') { <app-gallery-panel [key]="t.key" /> }
-            @case ('plan') { <app-plan-panel [key]="t.key" /> } @case ('news') { <app-news-panel [key]="t.key" /> } @case ('section') { <app-section-panel [key]="t.key" /> } @case ('mail') { <app-mail-panel /> }
+            @case ('plan') { <app-plan-panel [key]="t.key" /> } @case ('news') { <app-news-panel [key]="t.key" /> } @case ('section') { <app-section-panel [key]="t.key" /> } @case ('mail') { <app-mail-panel /> } @case ('password') { <app-password-panel /> }
           }
         </aside>
       }
@@ -92,7 +94,7 @@ export class EditMode {
     if (!t) return '';
     if (t.kind === 'section') return SECTIONS[t.key as SectionId];
     if (t.kind === 'gallery') return t.key === '' ? 'Galerie' : `Galerie, photo ${Number(t.key) + 1}`;
-    return { text: 'Texte', photo: 'Photo', plan: 'Forfait', news: 'Texte et image', mail: 'Courriels' }[t.kind];
+    return { text: 'Texte', photo: 'Photo', plan: 'Forfait', news: 'Texte et image', mail: 'Courriels', password: 'Mot de passe' }[t.kind];
   });
 
   constructor() {
@@ -140,6 +142,8 @@ export class EditMode {
     setTimeout(() => this.dress());
   }
   protected cancelLogin() {
+    // Une réinitialisation abandonnée en route ne laisse aucune session ouverte
+    void this.editor.admin()?.signOut();
     if (!this.inside()) return this.left.emit();
     // Session finie et connexion refusée : on ne garde pas l'accès ouvert
     this.editor.discard();

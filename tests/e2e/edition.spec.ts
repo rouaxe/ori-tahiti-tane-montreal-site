@@ -4,10 +4,44 @@ import { login, register } from './helpers';
 test('mot de passe refusé, puis accepté', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Administration' }).click();
-  await page.getByLabel('Mot de passe').fill('mauvais');
+  await page.getByLabel('Mot de passe', { exact: true }).fill('mauvais');
   await page.getByRole('button', { name: 'Entrer', exact: true }).click();
   await expect(page.getByText('Mot de passe incorrect.')).toBeVisible();
   await expect(page.getByRole('toolbar')).toHaveCount(0);
+});
+
+test('afficher, réinitialiser puis changer le mot de passe', async ({ page }) => {
+  const open = () => page.getByRole('button', { name: 'Administration' }).click(), pass = page.getByLabel('Mot de passe', { exact: true }), bar = page.getByRole('toolbar', { name: 'Mode édition' });
+  await page.goto('/');
+  await open();
+  await pass.fill('oublié');
+  await expect(pass).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Afficher : Mot de passe' }).click();
+  await expect(pass).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Mot de passe oublié ?' }).click();
+  await page.getByRole('dialog').getByLabel('Courriel').fill('equipe@exemple.ca');
+  await page.getByRole('button', { name: 'Recevoir le code' }).click();
+  await page.getByLabel('Code reçu par courriel').fill('000000');
+  await page.getByRole('dialog').getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByText('Code incorrect.')).toBeVisible();
+  await page.getByLabel('Code reçu par courriel').fill('123456');
+  await page.getByRole('dialog').getByRole('button', { name: 'Continuer' }).click();
+  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('la lance et le pahu');
+  await page.getByRole('button', { name: 'Enregistrer et entrer' }).click();
+  await expect(bar).toBeVisible();
+  await page.getByRole('button', { name: 'Mot de passe', exact: true }).click();
+  await page.getByLabel('Mot de passe actuel', { exact: true }).fill('fenua');
+  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('danser chaque semaine');
+  await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+  await expect(page.locator('app-password-panel').getByText('Le mot de passe actuel est incorrect.')).toBeVisible();
+  await page.getByLabel('Mot de passe actuel', { exact: true }).fill('la lance et le pahu');
+  await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+  await expect(page.getByText('Mot de passe changé.')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitter' }).click();
+  await open();
+  await pass.fill('danser chaque semaine');
+  await page.getByRole('button', { name: 'Entrer', exact: true }).click();
+  await expect(bar).toBeVisible();
 });
 
 test('modifier un texte en gras, annuler, enregistrer, quitter : le changement reste', async ({ page }) => {

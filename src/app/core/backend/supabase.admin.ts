@@ -21,6 +21,11 @@ export class SupabaseAdmin extends AdminBackend {
   async signIn(email: string, password: string): Promise<SignInStep> {
     const { error } = await this.db.auth.signInWithPassword({ email, password });
     if (error) fail(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : error.status === 400 ? 'Courriel ou mot de passe incorrect.' : 'Le serveur ne répond pas. Réessayez dans un moment.');
+    return this.secondStep();
+  }
+
+  /** Le code du téléphone est demandé dans tous les cas, même après une réinitialisation. */
+  private async secondStep(): Promise<SignInStep> {
     const { data: factors, error: e2 } = await this.db.auth.mfa.listFactors();
     if (e2 || !factors) return fail('Le serveur ne répond pas. Réessayez dans un moment.');
     const verified = factors.totp[0];
@@ -38,6 +43,25 @@ export class SupabaseAdmin extends AdminBackend {
     if (error) fail(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : 'Code incorrect ou expiré. Essayez le code affiché maintenant.');
     const { data, error: e2 } = await this.db.rpc('is_admin');
     if (e2 || data !== true) { await this.signOut(); fail('Ce compte n’a pas accès au mode édition.'); }
+  }
+
+  async requestReset(email: string): Promise<void> {
+    const { error } = await this.db.auth.resetPasswordForEmail(email);
+    if (error) fail(error.status === 429 ? 'Un code vient déjà d’être envoyé. Attendez une minute avant d’en demander un autre.' : 'Le code n’a pas pu être envoyé. Réessayez dans un moment.');
+  }
+
+  async verifyReset(email: string, code: string): Promise<SignInStep> {
+    const { error } = await this.db.auth.verifyOtp({ email, token: code, type: 'recovery' });
+    if (error) fail(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : 'Code incorrect ou expiré. Vérifiez le dernier courriel reçu.');
+    return this.secondStep();
+  }
+
+  async changePassword(password: string, current?: string): Promise<void> {
+    const { error } = await this.db.auth.updateUser({ password, ...(current === undefined ? {} : { current_password: current }) });
+    if (!error) return;
+    if (error.code === 'same_password') fail('Choisissez un mot de passe différent de l’ancien.');
+    if (error.code === 'weak_password') fail('Ce mot de passe est trop facile à deviner. Choisissez-en un plus long.');
+    await this.explain(current === undefined ? 'Le mot de passe n’a pas été changé. Réessayez.' : 'Le mot de passe n’a pas été changé. Vérifiez le mot de passe actuel, puis réessayez.');
   }
 
   private async explain(message: string): Promise<never> {

@@ -43,6 +43,11 @@ export abstract class AdminBackend {
   abstract readonly needsEmail: boolean;
   abstract signIn(email: string, password: string): Promise<SignInStep>;
   abstract verifyCode(code: string): Promise<void>;
+  /** Envoie un code de réinitialisation, sans jamais dire si le compte existe. */
+  abstract requestReset(email: string): Promise<void>;
+  abstract verifyReset(email: string, code: string): Promise<SignInStep>;
+  /** « current » est inutile juste après une réinitialisation. */
+  abstract changePassword(password: string, current?: string): Promise<void>;
   abstract signOut(): Promise<void>;
   /** Lit la version la plus récente, celle que « saveContent » remplacera. */
   abstract loadContent(): Promise<unknown>;

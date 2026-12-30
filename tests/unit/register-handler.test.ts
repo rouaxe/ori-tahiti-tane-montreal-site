@@ -14,7 +14,7 @@ function world(over: Partial<Deps> = {}, content: Record<string, unknown> = {}) 
   const rows: Record<string, unknown>[] = [], mails: Mail[] = [], status: string[] = [];
   const d: Deps = {
     allowedOrigins: [SITE], siteUrl: SITE, allow: async () => true, content: async () => content, mailSettings: async () => ({ notify_email: 'equipe@exemple.ca', practice_fr: 'Mardi 19 h, 1 rue Exemple', practice_en: '' }),
-    insert: async r => { if (rows.some(x => x['id'] === r['id'])) return false; rows.push(r); return true; }, mailStatus: async () => status.at(-1) ?? 'attente', setMailStatus: async (_, s) => { status.push(s); }, send: async m => { mails.push(m); }, ...over,
+    insert: async r => { if (rows.some(x => x['id'] === r['id'])) return false; rows.push(r); return true; }, recent: async () => ({ total: rows.length, same: rows.length }), mailStatus: async () => status.at(-1) ?? 'attente', setMailStatus: async (_, s) => { status.push(s); }, send: async m => { mails.push(m); }, ...over,
   };
   const post = async (b: unknown, origin = SITE) => { const r = await handle(new Request('https://x/register', { method: 'POST', headers: { origin }, body: typeof b === 'string' ? b : JSON.stringify(b) }), d); return { status: r.status, body: await r.json(), headers: r.headers }; };
   return { rows, mails, status, post, d };
@@ -56,6 +56,11 @@ test('l’avis à l’équipe est renvoyé après un premier échec', async () =
   let tries = 0; const w = world(); const send = w.d.send;
   w.d.send = async m => { if (m.to === 'equipe@exemple.ca' && tries++ === 0) throw new Error('smtp'); await send(m); };
   await w.post(body()); assert.equal(tries, 2); assert.equal(w.mails.length, 2);
+});
+test('un robot ne remplit pas la boîte de courriel', async () => {
+  const at = async (total: number, same: number) => { const w = world({ recent: async () => ({ total, same }) }); await w.post(body()); assert.equal(w.rows.length, 1); return w.mails; };
+  assert.equal((await at(19, 1)).length, 2); assert.match((await at(20, 1))[1].text, /dernier avis/);
+  assert.deepEqual((await at(21, 1)).map(m => m.to), ['teva@exemple.ca']); assert.deepEqual((await at(5, 4)).map(m => m.to), ['equipe@exemple.ca']);
 });
 test('refuse les autres sites, les robots, les envois trop nombreux et les fiches incomplètes', async () => {
   const w = world();

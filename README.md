@@ -41,7 +41,7 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
    ```bash
    supabase link --project-ref <référence>
    supabase db push
-   supabase config push
+   SMTP_PASS='...' supabase config push
    supabase functions deploy register
    ```
 3. **Donner les secrets à la fonction** (jamais dans le dépôt) :
@@ -54,7 +54,7 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
    ```sql
    insert into public.admins (user_id) select id from auth.users where email = '...';
    ```
-   Vérifier que *Allow new users to sign up* est désactivé.
+   Vérifier que *Allow new users to sign up* est désactivé, et activer *Require current password* dans les réglages du mot de passe (*Authentication*).
 5. **Relier le site** : écrire l'adresse du projet et la clé **publishable** dans `src/config/site.config.ts`.
 6. **Changer la source de GitHub Pages** : *Settings → Pages → Source → GitHub Actions*, puis lancer « Mise en ligne » dans l'onglet *Actions*. Tant que l'étape 5 n'est pas faite, rien n'est publié et l'ancien site reste en place.
 7. **Première connexion** : bouton « Administration » en bas du site. Le mot de passe, puis un code QR à scanner avec une application d'authentification. Le faire tout de suite après l'étape 4.
@@ -68,6 +68,8 @@ Les avis d'inscription arrivent à `oritahititane.mtl@gmail.com`. Pour changer :
 - Le mode édition demande un mot de passe **et** un code à 6 chiffres. La base de données vérifie les deux à chaque lecture et à chaque changement. La session se ferme après 30 minutes sans activité.
 - Le site public peut envoyer une inscription, jamais en lire une. Les courriels ne contiennent aucune réponse de santé.
 - Une inscription garde le prix, les conditions et les questions tels qu'ils étaient affichés ce jour-là.
+- Contre les robots : champ piège, réponses revérifiées par le serveur, 30 envois par heure et par connexion, 150 par jour en tout. Après 20 inscriptions en 24 heures, l'équipe ne reçoit plus d'avis, et une même adresse reçoit au plus 3 confirmations : la boîte de courriel ne déborde pas.
+- Mot de passe oublié : bouton dans la fenêtre de connexion. Un code arrive par courriel, puis le code du téléphone est demandé. Pour le changer : mode édition, bouton « Mot de passe ».
 - Téléphone perdu : dans le tableau de bord Supabase, retirer le facteur MFA du compte, puis se reconnecter.
 - Le mode édition garde les 50 dernières versions du contenu dans `site_content_history`.
 

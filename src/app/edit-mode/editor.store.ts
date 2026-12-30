@@ -6,7 +6,7 @@ import { ContentStore } from '../core/content/content.store';
 export type Target =
   | { kind: 'text' | 'photo' | 'plan' | 'news' | 'section'; key: string }
   | { kind: 'gallery'; key: string }
-  | { kind: 'mail'; key: '' };
+  | { kind: 'mail' | 'password'; key: '' };
 
 /** État du mode édition : zone choisie, annulation, enregistrement. */
 @Injectable()

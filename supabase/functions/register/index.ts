@@ -25,6 +25,12 @@ const deps: Deps = {
   content: async () => must(await db.from('site_content').select('data').eq('id', 1).single()).data as Record<string, unknown>,
   mailSettings: async () => must(await db.from('mail_settings').select('notify_email, practice_fr, practice_en').eq('id', 1).single()),
   insert: async row => must(await db.from('registrations').upsert(row, { onConflict: 'id', ignoreDuplicates: true }).select('id')).length === 1,
+  recent: async email => {
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const count = async (same: boolean) => { const q = db.from('registrations').select('id', { count: 'exact', head: true }).gte('created_at', since); const { count: n, error } = await (same ? q.eq('email', email) : q); if (error || n === null) throw new Error(error?.message ?? 'vide'); return n; };
+    const [total, same] = await Promise.all([count(false), count(true)]);
+    return { total, same };
+  },
   mailStatus: async id => must(await db.from('registrations').select('mail_status').eq('id', id).single()).mail_status as string,
   setMailStatus: async (id, status) => { must(await db.from('registrations').update({ mail_status: status }).eq('id', id).select('id')); },
   send: async m => { if (!mailer) throw new Error('SMTP non configuré'); await mailer.sendMail({ from: env('MAIL_FROM') || env('SMTP_USER'), to: m.to, replyTo: m.replyTo, subject: m.subject, text: m.text }); },

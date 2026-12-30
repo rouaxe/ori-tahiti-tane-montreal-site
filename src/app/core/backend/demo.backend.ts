@@ -5,7 +5,7 @@ import type { ContentPatch } from '../content/content.model';
 import { DEFAULT_CONTENT } from '../content/default-content';
 import { AdminBackend, AdminError, Backend, type MailSettings, type RegisterResult, type RegistrationRow, type SignInStep, type Status } from './backend';
 
-type Key = 'content' | 'rows' | 'photos' | 'mail';
+type Key = 'content' | 'rows' | 'photos' | 'mail' | 'password';
 
 /** Petit rangement dans le navigateur (IndexedDB), pour que la version d'essai se souvienne. */
 async function box<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest): Promise<T> {
@@ -46,8 +46,18 @@ export class DemoBackend extends Backend {
 class DemoAdmin extends AdminBackend {
   readonly needsEmail = false;
   async signIn(_email: string, password: string): Promise<SignInStep> {
-    if (password !== 'fenua') throw new AdminError('Mot de passe incorrect.');
+    if (password !== (await this.password())) throw new AdminError('Mot de passe incorrect.');
     return { step: 'done' };
+  }
+  private async password() { return (await read<string>('password')) ?? 'fenua'; }
+  async requestReset(): Promise<void> { /* aucun courriel dans la version d'essai */ }
+  async verifyReset(_email: string, code: string): Promise<SignInStep> {
+    if (code !== '123456') throw new AdminError('Code incorrect.');
+    return { step: 'done' };
+  }
+  async changePassword(password: string, current?: string): Promise<void> {
+    if (current !== undefined && current !== (await this.password())) throw new AdminError('Le mot de passe actuel est incorrect.');
+    await write('password', password);
   }
   async verifyCode(): Promise<void> { /* pas de deuxième étape dans la version d'essai */ }
   async signOut(): Promise<void> { /* rien à fermer */ }

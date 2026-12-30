@@ -11,10 +11,16 @@ export interface Deps {
   mailSettings(): Promise<{ notify_email: string; practice_fr: string; practice_en: string }>;
   /** Faux si cette inscription existait déjà. */
   insert(row: Record<string, unknown>): Promise<boolean>;
+  /** Inscriptions des dernières 24 heures, celle-ci comprise : en tout, et pour ce courriel. */
+  recent(email: string): Promise<{ total: number; same: number }>;
   mailStatus(id: string): Promise<string>;
   setMailStatus(id: string, status: 'envoye' | 'echec'): Promise<void>;
   send(mail: Mail): Promise<void>;
 }
+
+/** Contre un robot obstiné : au-delà, les fiches restent sur le site mais n'envoient plus de courriel ce jour-là. */
+const MAX_NOTICES = 20;
+const MAX_SAME = 3;
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
   const origin = req.headers.get('origin') ?? '';
@@ -60,11 +66,11 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   // À partir d'ici l'inscription est gardée : un courriel en panne ne doit pas la faire paraître perdue
   let mailed = false;
   try {
-    const s = await d.mailSettings();
+    const [s, recent] = await Promise.all([d.mailSettings(), d.recent(r.email)]);
     const m = { lang: r.lang, name: r.name, email: r.email, planName: pick(plan.name, r.lang), price: formatPrice(plan.price, r.lang), practiceInfo: pick({ fr: s.practice_fr, en: s.practice_en }, r.lang), address: wording('pied.adresse', ADDRESS), termsText };
     // L'avis à l'équipe est tenté deux fois : sans lui, personne ne sait qu'une fiche attend
-    const notice = async () => { const mail = noticeMail(m, s.notify_email, d.siteUrl); await d.send(mail).catch(() => d.send(mail)); };
-    const results = await Promise.allSettled([d.send(confirmationMail(m, s.notify_email)), ...(s.notify_email ? [notice()] : [])]);
+    const notice = async () => { const mail = noticeMail(m, s.notify_email, d.siteUrl, recent.total === MAX_NOTICES); await d.send(mail).catch(() => d.send(mail)); };
+    const results = await Promise.allSettled([recent.same <= MAX_SAME ? d.send(confirmationMail(m, s.notify_email)) : Promise.reject(new Error('trop de confirmations pour ce courriel')), ...(s.notify_email && recent.total <= MAX_NOTICES ? [notice()] : [])]);
     mailed = results[0].status === 'fulfilled';
     for (const x of results) if (x.status === 'rejected') console.error('courriel non envoyé :', x.reason instanceof Error ? x.reason.message : 'erreur');
     await d.setMailStatus(r.id, mailed ? 'envoye' : 'echec');

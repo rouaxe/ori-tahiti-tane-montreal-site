@@ -37,8 +37,10 @@ test('la galerie et le mode édition', async ({ page }) => {
   await check(page, 'galerie');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Administration' }).click();
-  await page.getByLabel('Mot de passe').waitFor();
+  await page.getByLabel('Mot de passe', { exact: true }).waitFor();
   await check(page, 'connexion');
+  await page.getByRole('button', { name: 'Mot de passe oublié ?' }).click();
+  await check(page, 'oubli');
   await page.getByRole('button', { name: 'Fermer' }).click();
   await login(page);
   await check(page, 'barre');
@@ -46,6 +48,8 @@ test('la galerie et le mode édition', async ({ page }) => {
   await check(page, 'panneau texte');
   await page.locator('[data-edit="photo:raatira"]').click();
   await check(page, 'panneau photo');
+  await page.getByRole('button', { name: 'Mot de passe', exact: true }).click();
+  await check(page, 'panneau mot de passe');
   await page.getByRole('button', { name: 'Inscriptions' }).click();
   await page.getByText('Aucune inscription pour l’instant.').waitFor();
   await check(page, 'inscriptions');
