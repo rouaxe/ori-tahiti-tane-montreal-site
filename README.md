@@ -58,6 +58,7 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
    ```
    *Allow new users to sign up* et *Confirm email* restent activés, pour les comptes des membres. Activer *Require current password* dans les réglages du mot de passe (*Authentication*).
 5. **Relier le site** : écrire l'adresse du projet et la clé **publishable** dans `src/config/site.config.ts`.
+   *Solution provisoire (30 décembre 2026)* : les machines de GitHub Actions ne démarrent pas, donc `docs/` contient une copie construite du site (`npm run build`, puis `dist/browser` copié dans `docs/`), avec *Settings → Pages → Deploy from a branch → main, /docs*. Supprimer `docs/` une fois l'étape 6 faite.
 6. **Changer la source de GitHub Pages** : *Settings → Pages → Source → GitHub Actions*, puis lancer « Mise en ligne » dans l'onglet *Actions*. Tant que l'étape 5 n'est pas faite, rien n'est publié et l'ancien site reste en place.
 7. **Première connexion** : bouton « Administration » en bas du site. Le mot de passe, puis un code QR à scanner avec une application d'authentification. Le faire tout de suite après l'étape 4.
 
