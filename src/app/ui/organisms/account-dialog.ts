@@ -39,9 +39,7 @@ const STATE: Record<ReturnType<typeof periodState>, UiKey> = { 'a-payer': 'sDue'
                   </fieldset>
                   <button type="button" class="btn" [disabled]="busy()" (click)="pay(p)">{{ lang.ui('pay', { price: due(p) }) }}</button>
                 }
-                <details><summary>{{ lang.ui('history') }}</summary>
-                  <ul>@for (h of p.periods; track h.id) { <li><b>{{ planName(h) }}</b>, {{ price(h.price, lang.lang()) }}, {{ day(h.startsOn) }} <span class="tag" [class.ok]="stateOf(h) === 'en-cours'">{{ lang.ui(label[stateOf(h)]) }}</span><br>{{ lang.ui('classes') }} : @for (d of h.attended; track d) { {{ day(d) }}{{ $last ? '' : ', ' }} } @empty { {{ lang.ui('none') }} }</li> }</ul>
-                </details>
+                <button type="button" class="link" aria-haspopup="dialog" (click)="showHistory(p)">{{ lang.ui('history') }}</button>
               </section>
             } @empty { <p>{{ lang.ui('noPlan', { email: a.email }) }}</p><button type="button" class="btn" (click)="toForm()">{{ lang.ui('goForm') }}</button> }
             <p role="status" [class.good]="good()" [class.warn]="!good()">{{ message() }}</p>
@@ -86,6 +84,16 @@ const STATE: Record<ReturnType<typeof periodState>, UiKey> = { 'a-payer': 'sDue'
         }
       }
     </dialog>
+    <!-- Par-dessus le compte, qui reste ouvert -->
+    <dialog #past class="past" aria-labelledby="acc-h" (close)="opened.set(null)">
+      @if (opened(); as p) {
+        <div class="inner">
+          <div class="top"><h2 id="acc-h">{{ lang.ui('history') }}</h2><button type="button" class="x" [attr.aria-label]="lang.ui('close')" (click)="past.close()"><app-icon name="close" /></button></div>
+          <p class="plan">{{ p.name }}</p>
+          <ul>@for (h of p.periods; track h.id) { <li><b>{{ planName(h) }}</b>, {{ price(h.price, lang.lang()) }}, {{ day(h.startsOn) }} <span class="tag" [class.ok]="stateOf(h) === 'en-cours'">{{ lang.ui(label[stateOf(h)]) }}</span><br>{{ lang.ui('classes') }} : @for (d of h.attended; track d) { {{ day(d) }}{{ $last ? '' : ', ' }} } @empty { {{ lang.ui('none') }} }</li> }</ul>
+        </div>
+      }
+    </dialog>
   `,
   styleUrl: '../../edit-mode/panel.css',
   styles: `
@@ -103,7 +111,7 @@ const STATE: Record<ReturnType<typeof periodState>, UiKey> = { 'a-payer': 'sDue'
     .plan { font-weight: 700; } .count b { font: 400 44px/1.2 var(--display); color: var(--leaf); margin-right: 4px; }
     fieldset { display: grid; gap: 8px; width: 100%; } legend { margin-bottom: 8px; padding: 0; }
     .opt { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border: 2px solid var(--line); cursor: pointer; } .opt span { flex: 1; } .opt:has(:checked) { border-color: var(--leaf); background: var(--leaf-pale); } .opt input { width: 22px; height: 22px; accent-color: var(--leaf); }
-    details { width: 100%; } summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; } details li { padding: 12px 0; border-top: 1px solid var(--sand); }
+    dialog.past { padding: 0; } .past .inner { display: grid; gap: 14px; padding: 0 clamp(18px, 4vw, 32px) 28px; } .past li { padding: 14px 0; border-top: 1px solid var(--sand); }
     .good { color: var(--leaf); font-weight: 700; } .good:empty { display: none; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +123,7 @@ export class AccountDialog {
   private readonly content = inject(ContentStore);
   private readonly scroll = inject(ScrollService);
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
+  private readonly past = viewChild.required<ElementRef<HTMLDialogElement>>('past');
   private member?: MemberBackend;
   protected readonly demo = this.backend.demo;
   protected readonly label = STATE;
@@ -129,6 +138,7 @@ export class AccountDialog {
   protected readonly busy = signal(false);
   protected readonly message = signal('');
   protected readonly good = signal(false);
+  protected readonly opened = signal<Person | null>(null);
   protected readonly choice = signal<{ person: string; plan: string } | null>(null);
   protected readonly paying = signal<{ person: string; price: string } | null>(null);
   protected readonly plans = computed(() => this.content.content().plans);
@@ -138,7 +148,9 @@ export class AccountDialog {
   protected readonly title = computed<UiKey>(() => { const v = this.view(); return v === 'signup' ? 'createAccount' : v === 'forgot' || v === 'new' ? 'passwordNew' : v === 'pay' ? 'payTrial' : v === 'signin' || v === 'code' ? 'signIn' : v === 'settings' ? 'settings' : 'myAccount'; });
   protected readonly action = computed<UiKey>(() => { const v = this.view(); return v === 'signup' ? 'createAccount' : v === 'forgot' ? 'getCode' : v === 'code' ? 'next' : v === 'new' ? 'save' : 'signIn'; });
 
-  constructor() { afterNextRender(() => { this.box().nativeElement.showModal(); void this.start(); }); }
+  constructor() {
+    afterNextRender(() => { this.box().nativeElement.showModal(); void this.start(); });
+  }
   private async start() {
     const back = new URLSearchParams(location.search).has('code');
     try {
@@ -181,6 +193,8 @@ export class AccountDialog {
   protected withGoogle() { void this.run(async m => { if (await m.signInWithGoogle()) await this.home(); }); }
   protected leave() { void this.run(async m => { await m.signOut(); this.account.set(null); this.store.refresh(); this.go('signin'); }); }
   protected toForm() { this.box().nativeElement.close(); this.scroll.to('inscription'); }
+
+  protected showHistory(p: Person) { this.opened.set(p); this.past().nativeElement.showModal(); }
 
   protected chosen(p: Person): string { const c = this.choice(); return c?.person === p.id ? c.plan : (this.plans().find(x => x.id === p.periods[0].planId) ?? this.plans()[0]).id; }
   protected due(p: Person): string { return formatPrice(this.plans().find(x => x.id === this.chosen(p))?.price ?? 0, this.lang.lang()); }

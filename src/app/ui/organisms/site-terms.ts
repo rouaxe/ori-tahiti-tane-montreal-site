@@ -13,7 +13,7 @@ export const openSiteTerms = () => (document.getElementById(ID) as HTMLDialogEle
   selector: 'app-site-terms',
   imports: [EditableText, Icon],
   template: `
-    <dialog #box [id]="id" aria-labelledby="cgu-t" closedby="any">
+    <dialog #box [id]="id" aria-labelledby="cgu-t">
       <div class="in">
         <div class="top"><h2 id="cgu-t">{{ lang.ui('siteTerms') }}</h2><button type="button" [attr.aria-label]="lang.ui('close')" (click)="box.close()"><app-icon name="close" /></button></div>
         @for (k of parts; track k) { <section><h3><span [appText]="k + '.title'"></span></h3><p><span [appText]="k + '.text'"></span></p></section> }

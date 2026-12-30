@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AccountStore } from '../../core/account.store';
+import { closeOutside } from '../../core/close-outside';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
 import { SeoService } from '../../core/seo.service';
@@ -54,7 +55,7 @@ export class HomePage {
 
   protected readonly account = inject(AccountStore);
 
-  constructor() { inject(SeoService); afterNextRender(() => this.account.start()); }
+  constructor() { inject(SeoService); afterNextRender(() => { this.account.start(); closeOutside(this.doc); }); }
   protected openAdmin() { this.admin.set(true); }
   protected skip(e: Event) { e.preventDefault(); this.doc.getElementById('contenu')?.focus(); }
 }

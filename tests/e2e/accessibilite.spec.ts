@@ -69,7 +69,9 @@ test('le compte d’un membre et les paiements', async ({ page }) => {
   await box.getByLabel('Courriel').waitFor();
   await check(page, 'connexion membre');
   await box.getByRole('button', { name: /Google/ }).click();
-  await box.getByText('Historique des forfaits').click();
+  await box.getByRole('button', { name: 'Historique des forfaits' }).click();
+  await check(page, 'historique');
+  await page.keyboard.press('Escape');
   await check(page, 'mon compte');
   await box.getByRole('button', { name: 'Courriel et mot de passe' }).click();
   await check(page, 'réglages');

@@ -9,7 +9,7 @@ import { Icon } from '../atoms/icon';
   selector: 'app-gallery-viewer',
   imports: [Icon],
   template: `
-    <dialog #box tabindex="-1" [attr.aria-label]="lang.ui('gallery')" (close)="closed()" (click)="outside($event)" (keydown.arrowleft)="step(-1)" (keydown.arrowright)="step(1)">
+    <dialog #box tabindex="-1" [attr.aria-label]="lang.ui('gallery')" (close)="closed()" (keydown.arrowleft)="step(-1)" (keydown.arrowright)="step(1)">
       @if (shown(); as p) {
         <div class="top"><p class="count" aria-live="polite">{{ at() + 1 }} / {{ photos().length }}</p><button type="button" class="ctl" [attr.aria-label]="lang.ui('close')" (click)="box.close()"><app-icon name="close" /></button></div>
         <div class="stage" (pointerdown)="startX = $event.clientX" (pointerup)="swipe($event)">
@@ -60,17 +60,11 @@ export class GalleryViewer {
     this.at.set(i);
     this.isOpen.set(true);
     this.box().nativeElement.showModal();
-    document.documentElement.style.overflow = 'hidden';
   }
-  protected closed() { this.isOpen.set(false); document.documentElement.style.overflow = ''; }
+  protected closed() { this.isOpen.set(false); }
   protected show(i: number) { this.dir.set(i < this.at() ? -1 : 1); this.at.set(i); this.follow(); }
   protected step(d: number) { const n = this.photos().length; this.dir.set(d); this.at.set((this.at() + d + n) % n); this.follow(); }
   protected swipe(e: PointerEvent) { const d = e.clientX - this.startX; if (Math.abs(d) > 45) this.step(d < 0 ? 1 : -1); }
-  protected outside(e: MouseEvent) {
-    if (e.target !== this.box().nativeElement || e.detail === 0) return;
-    const r = this.box().nativeElement.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) this.box().nativeElement.close();
-  }
   /** Garde la miniature choisie visible dans la bande. */
   private follow() {
     const strip = this.box().nativeElement.querySelector<HTMLElement>('.strip'), th = strip?.children[this.at()] as HTMLElement | undefined;
