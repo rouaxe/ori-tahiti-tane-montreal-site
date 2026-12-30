@@ -163,6 +163,23 @@ test('téléverser une photo, l’ajouter à la galerie, écrire une nouvelle, m
   await expect(page.getByRole('button', { name: 'Voir les 8 photos' })).toBeVisible();
 });
 
+test('copier les inscriptions pour Google Sheets, sans la santé', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await register(page);
+  await login(page);
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  await page.getByRole('button', { name: 'Copier pour Google Sheets' }).click();
+  await expect(page.getByText('Liste copiée')).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text.split('\n')).toHaveLength(2);
+  expect(text).toContain('Teva Exemple');
+  expect(text).not.toMatch(/cardiaques|Naissance/);
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refusé')); });
+  await page.getByRole('button', { name: 'Copier pour Google Sheets' }).click();
+  await expect(page.getByLabel('Liste à copier')).toHaveValue(text);
+});
+
 test('lire une inscription et la supprimer', async ({ page }) => {
   await page.goto('/');
   await register(page);

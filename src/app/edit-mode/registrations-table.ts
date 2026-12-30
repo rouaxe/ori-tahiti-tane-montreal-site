@@ -4,6 +4,7 @@ import { formatPrice } from '@shared/registration';
 import { TableModule } from 'primeng/table';
 import type { RegistrationRow, Status } from '../core/backend/backend';
 import { EditorStore } from './editor.store';
+import { sheetText } from './sheet-text';
 
 type Row = RegistrationRow & { toRead: boolean };
 /** Une réponse que l'instructeur doit lire avant le premier cours. */
@@ -18,7 +19,9 @@ const flagged = (r: RegistrationRow) => !!r.otherDetails || r.answers.some(a => 
       <div class="top"><h2 id="reg-t">Inscriptions</h2><button type="button" class="k" (click)="box.close()">Fermer</button></div>
       <p class="warn" role="status">{{ message() }}</p>
       @if (rows(); as all) {
-        <div class="row"><label class="find">Chercher un nom, un courriel ou un forfait<input class="input" type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label></div>
+        <div class="row"><label class="find">Chercher un nom, un courriel ou un forfait<input class="input" type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label><button type="button" class="k" [disabled]="!found().length" (click)="copy()">Copier pour Google Sheets</button></div>
+        <div role="status">@if (copied(); as c) { <p class="done">{{ c.ok ? 'Liste copiée, sans les réponses de santé.' : 'La copie automatique est bloquée ici. Copiez le texte ci-dessous.' }} <a href="https://sheets.new" target="_blank" rel="noopener">Ouvrir une feuille Google</a>, cliquez sur la première case, puis collez.</p> }</div>
+        @if (copied(); as c) { @if (!c.ok) { <textarea class="input" readonly rows="5" aria-label="Liste à copier" (focus)="$any($event.target).select()">{{ c.text }}</textarea> } }
         <p-table [value]="found()" dataKey="id" [paginator]="found().length > 10" [rows]="10" sortField="createdAt" [sortOrder]="-1" [scrollable]="true">
           <ng-template #header><tr>
             <th scope="col"><span class="sr">Détails</span></th><th scope="col" pSortableColumn="createdAt">Reçue <p-sortIcon field="createdAt" /></th><th scope="col" pSortableColumn="name">Nom <p-sortIcon field="name" /></th>
@@ -51,6 +54,7 @@ const flagged = (r: RegistrationRow) => !!r.otherDetails || r.answers.some(a => 
     .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
     h2 { font-size: 34px; text-transform: none; }
     .find { display: grid; gap: 6px; font-weight: 700; flex: 1 1 320px; margin-bottom: 14px; }
+    .done { margin-bottom: 14px; font-weight: 700; } textarea { width: 100%; margin-bottom: 14px; }
     select.input { width: auto; font-size: 16px; }
     .tag { font-weight: 700; white-space: nowrap; }
     .tag.hot { padding: 4px 10px; background: var(--error); color: #fff; }
@@ -72,6 +76,7 @@ export class RegistrationsTable {
   protected readonly query = signal('');
   protected readonly confirming = signal('');
   protected readonly message = signal('');
+  protected readonly copied = signal<{ ok: boolean; text: string } | null>(null);
   protected readonly found = computed(() => {
     const flat = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), q = flat(this.query().trim());
     return (this.rows() ?? []).filter(r => flat(`${r.name} ${r.email} ${r.planName}`).includes(q));
@@ -80,6 +85,15 @@ export class RegistrationsTable {
   constructor() { afterNextRender(() => { this.box().nativeElement.showModal(); void this.load(); }); }
   private async load() {
     try { this.rows.set(((await this.editor.admin()?.registrations()) ?? []).map(r => ({ ...r, toRead: flagged(r) }))); } catch (e) { this.message.set(this.editor.report(e, 'Les inscriptions n’ont pas pu être chargées.')); }
+  }
+  /** La liste affichée, sans la santé ni la date de naissance : ces réponses restent sur le serveur protégé. */
+  protected async copy() {
+    const text = sheetText([
+      ['Reçue', 'Nom', 'Courriel', 'Téléphone d’urgence', 'Forfait', 'Prix', 'Langue', 'État'],
+      ...this.found().map(r => [new Date(r.createdAt).toLocaleString('sv-SE'), r.name, r.email, r.phone, r.planName, formatPrice(r.planPrice, 'fr'), r.lang === 'en' ? 'Anglais' : 'Français', this.states.find(s => s.value === r.status)?.name ?? '']),
+    ]);
+    this.copied.set(null);
+    this.copied.set({ ok: await navigator.clipboard.writeText(text).then(() => true, () => false), text });
   }
   protected async status(r: Row, status: Status) {
     this.message.set('');

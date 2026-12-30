@@ -69,6 +69,7 @@ Les avis d'inscription arrivent à `oritahititane.mtl@gmail.com`. Pour changer :
 - Le site public peut envoyer une inscription, jamais en lire une. Les courriels ne contiennent aucune réponse de santé.
 - Une inscription garde le prix, les conditions et les questions tels qu'ils étaient affichés ce jour-là.
 - Contre les robots : champ piège, réponses revérifiées par le serveur, 30 envois par heure et par connexion, 150 par jour en tout. Après 20 inscriptions en 24 heures, l'équipe ne reçoit plus d'avis, et une même adresse reçoit au plus 3 confirmations : la boîte de courriel ne déborde pas.
+- Copie vers Google Sheets : mode édition, « Inscriptions », « Copier pour Google Sheets », puis coller dans une feuille. Les réponses de santé et la date de naissance n'y sont pas. La feuille ne se met pas à jour toute seule.
 - Mot de passe oublié : bouton dans la fenêtre de connexion. Un code arrive par courriel, puis le code du téléphone est demandé. Pour le changer : mode édition, bouton « Mot de passe ».
 - Téléphone perdu : dans le tableau de bord Supabase, retirer le facteur MFA du compte, puis se reconnecter.
 - Le mode édition garde les 50 dernières versions du contenu dans `site_content_history`.

@@ -39,6 +39,9 @@ import { LangSwitch } from '../atoms/lang-switch';
     summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
     .burger nav { position: absolute; right: 16px; top: 100%; display: grid; min-width: 220px; padding: 8px 12px; background: var(--paper); border: 3px solid var(--ink); }
     @media (max-width: 980px) { .bar { display: none; } .burger { display: block; } }
+    /* Le panneau d'édition prend 400 px : le menu se resserre pour ne pas passer sur le nom */
+    @media (max-width: 1380px) and (min-width: 900px) { :host-context(.panel-open) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+    @media (max-width: 1180px) and (min-width: 900px) { :host-context(.panel-open) .bar { display: none; } :host-context(.panel-open) .burger { display: block; } }
     @media (max-width: 620px) { :host { gap: 8px; padding-inline: 16px; } .btn { display: none; } .brand { font-size: 15px; gap: 8px; } .brand small { font-size: 13px; } .brand img { width: 52px; height: 52px; } }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
