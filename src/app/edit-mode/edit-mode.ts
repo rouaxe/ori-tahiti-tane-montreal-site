@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { Backend } from '../core/backend/backend';
-import type { SectionId } from '../core/content/content.model';
+import { type SectionId, readPatch } from '../core/content/content.model';
 import { ContentStore } from '../core/content/content.store';
 import { EditorStore, type Target } from './editor.store';
 import { GalleryPanel } from './gallery-panel';
@@ -66,7 +66,6 @@ const IDLE = 30 * 60_000;
     h2 { font-size: 26px; line-height: 1.3; text-transform: none; }
     h2:focus { outline: none; }
     .ask { width: min(480px, 92vw); padding: 28px; border: 3px solid var(--ink); background: var(--card); color: var(--ink); }
-    .ask::backdrop { background: rgb(36 25 15 / .62); }
     .ask p { margin: 8px 0 18px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; }
     @media (hover: hover) { button:not(:disabled):hover, .bar button:not(:disabled):hover { background: var(--leaf-pale); color: var(--ink); } }
@@ -125,8 +124,13 @@ export class EditMode {
   }
 
   /* ---------- Entrer, attendre, sortir ---------- */
-  protected enter() {
+  protected async enter() {
     this.asking.set(false);
+    if (!this.inside()) {
+      // La page peut être ouverte depuis hier : on repart de ce qui est publié maintenant
+      try { this.store.patch.set(readPatch(await this.editor.admin()?.loadContent())); }
+      catch (e) { this.reason.set(this.editor.report(e, 'Le contenu du site n’a pas pu être chargé. Réessayez.')); this.asking.set(true); return; }
+    }
     this.reason.set('');
     this.editor.expired.set(false);
     if (!this.inside()) { this.editor.start(); this.inside.set(true); }

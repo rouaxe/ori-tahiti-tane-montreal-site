@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import { framing } from '../../core/content/content.model';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
 import { EditableText } from '../atoms/editable-text';
@@ -20,7 +21,7 @@ import { GalleryViewer } from './gallery-viewer';
         @for (p of photos().slice(0, 4); track $index) {
           <figure [appReveal]="$index">
             <button type="button" aria-haspopup="dialog" [attr.data-edit]="store.editing() ? 'gallery:' + $index : null" (click)="viewer().open($index)">
-              <img [src]="p.src" [alt]="lang.pick(p.alt)" [style.object-position]="(p.x ?? 50) + '% ' + (p.y ?? 26) + '%'" loading="lazy" decoding="async">
+              <img [src]="p.src" [alt]="lang.pick(p.alt)" [style.object-position]="framing(p)" loading="lazy" decoding="async">
               @if ($index === 3 && more() > 0) { <span class="more"><b>+{{ more() }}</b><span>{{ lang.ui('more') }}</span></span> }
               @else { <span class="zoom">{{ lang.ui('enlarge') }}</span> }
             </button>
@@ -53,6 +54,7 @@ import { GalleryViewer } from './gallery-viewer';
 })
 export class Gallery {
   protected readonly store = inject(ContentStore);
+  protected readonly framing = framing;
   protected readonly lang = inject(LangService);
   protected readonly viewer = viewChild.required(GalleryViewer);
   protected readonly photos = computed(() => this.store.content().gallery);

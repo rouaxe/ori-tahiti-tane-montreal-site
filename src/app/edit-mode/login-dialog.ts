@@ -30,7 +30,6 @@ import { AdminError, type AdminBackend } from '../core/backend/backend';
   styleUrl: './panel.css',
   styles: `
     dialog { width: min(460px, 92vw); padding: 28px; border: 3px solid var(--ink); background: var(--card); color: var(--ink); }
-    dialog::backdrop { background: rgb(36 25 15 / .62); }
     form { display: grid; gap: 16px; } h2 { font-size: 34px; text-transform: none; }
     .qr { width: 200px; height: 200px; background: #fff; } code { user-select: all; overflow-wrap: anywhere; font-size: 15px; }
   `,

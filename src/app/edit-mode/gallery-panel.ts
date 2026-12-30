@@ -41,6 +41,6 @@ export class GalleryPanel {
   protected set(p: Partial<GalleryPhoto>) { const i = this.at(); this.editor.update('gallery', `g${i}.${Object.keys(p)[0]}`, l => { l[i] = { ...l[i], ...p }; }); }
   protected replace(p: Photo) { const i = this.at(); this.editor.update('gallery', `g${i}.src${Date.now()}`, l => { l[i] = asGallery(p); }); }
   protected add(p: Photo) { this.editor.update('gallery', `add${Date.now()}`, l => { l.push(asGallery(p)); }); this.go(this.list().length - 1); }
-  protected move(d: number) { const i = this.at(); this.editor.update('gallery', `move${Date.now()}`, l => { l.splice(i + d, 0, ...l.splice(i, 1)); }); this.go(i + d); }
-  protected remove() { const i = this.at(); this.editor.update('gallery', `del${Date.now()}`, l => { l.splice(i, 1); }); this.go(null); }
+  protected move(d: number) { const i = this.at(); this.editor.moveItem('gallery', i, d); this.go(i + d); }
+  protected remove() { this.editor.removeItem('gallery', this.at()); this.go(null); }
 }

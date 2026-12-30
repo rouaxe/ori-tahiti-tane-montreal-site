@@ -9,6 +9,8 @@ export class SupabaseAdmin extends AdminBackend {
   readonly needsEmail = true;
   private readonly db: SupabaseClient;
   private factorId = '';
+  /** Date de la version en cours de modification : on n'écrase jamais celle d'une autre personne. */
+  private version = '';
 
   constructor(url: string, key: string) {
     super();
@@ -39,16 +41,26 @@ export class SupabaseAdmin extends AdminBackend {
   }
 
   private async explain(message: string): Promise<never> {
-    const { data } = await this.db.auth.getUser();
-    throw data.user ? new AdminError(message) : new AdminError('Votre session est terminée. Reconnectez-vous pour enregistrer.', true);
+    const { data, error } = await this.db.auth.getUser();
+    // Une coupure de réseau n'est pas une fin de session
+    throw data.user || error?.name === 'AuthRetryableFetchError' ? new AdminError(message) : new AdminError('Votre session est terminée. Reconnectez-vous pour enregistrer.', true);
   }
 
   async signOut(): Promise<void> { await this.db.auth.signOut({ scope: 'local' }); }
 
+  async loadContent(): Promise<unknown> {
+    const { data, error } = await this.db.from('site_content').select('data, updated_at').eq('id', 1).single();
+    if (error || !data) return fail('Le contenu du site n’a pas pu être chargé. Réessayez.');
+    this.version = data.updated_at;
+    return data.data;
+  }
+
   async saveContent(patch: ContentPatch): Promise<void> {
-    // « select » confirme qu'une ligne a vraiment changé : une session expirée ne renvoie rien
-    const { data, error } = await this.db.from('site_content').update({ data: patch }).eq('id', 1).select('id');
-    if (error || !data?.length) await this.explain('L’enregistrement n’a pas abouti. Vos changements sont toujours là : réessayez.');
+    // Aucune ligne changée : soit la session est finie, soit quelqu'un d'autre a enregistré entre-temps
+    const { data, error } = await this.db.from('site_content').update({ data: patch }).eq('id', 1).eq('updated_at', this.version).select('updated_at');
+    if (error) await this.explain('L’enregistrement n’a pas abouti. Vos changements sont toujours là : réessayez.');
+    if (!data?.length) await this.explain('Une autre personne a modifié le site entre-temps. Notez vos changements, quittez sans enregistrer, puis revenez.');
+    this.version = data?.[0].updated_at;
   }
 
   async uploadPhoto(photo: Blob): Promise<string> {

@@ -4,6 +4,14 @@
  */
 export type Lang = 'fr' | 'en';
 export interface Localized { fr: string; en: string }
+/** Le texte dans la langue voulue ; le français remplace une traduction vide. */
+export const pick = (v: Localized, lang: Lang): string => (lang === 'en' && v.en ? v.en : v.fr);
+export const isLocalized = (v: unknown): v is Localized => typeof v === 'object' && v !== null && typeof (v as Localized).fr === 'string' && typeof (v as Localized).en === 'string';
+/** 50 devient « 50 $ » en français et « $50 » en anglais. */
+export function formatPrice(price: number, lang: Lang): string {
+  const n = Number.isInteger(price) ? String(price) : price.toFixed(2);
+  return lang === 'fr' ? `${n.replace('.', ',')}\u00a0$` : `$${n}`;
+}
 export type Answer = 'oui' | 'non' | 'limites';
 
 export interface Question extends Localized { id: string; section: 1 | 2 | 3 | 4; limited?: boolean }
@@ -54,6 +62,9 @@ export const isIsoDate = (v: string): boolean => {
   const d = new Date(v + 'T00:00:00Z');
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
 };
+// Pas de retour à la ligne : le nom est repris dans l'objet d'un courriel
+export const isName = (v: string): boolean => v.length >= 2 && v.length <= LIMITS.name && !/[\r\n<>]/.test(v);
+export const isSigningDate = (v: string, now = new Date()): boolean => isIsoDate(v) && Math.abs(Date.parse(v) - now.getTime()) < 3 * 864e5;
 export const isBirthDate = (v: string, now = new Date()): boolean => isIsoDate(v) && v >= '1900-01-01' && v < now.toISOString().slice(0, 10);
 export const needsInjuryDetails = (a: Partial<Record<string, Answer>>): boolean => ['q5', 'q6', 'q7'].some(q => a[q] === 'oui');
 
@@ -71,8 +82,7 @@ export function parseRegistration(input: unknown, now = new Date()): { ok: true;
   const planId = text(r['planId'], 60) ?? '';
   check('planId', /^[a-z0-9-]+$/i.test(planId));
   const name = text(r['name'], LIMITS.name) ?? '';
-  // Pas de retour à la ligne : le nom est repris dans l'objet d'un courriel
-  check('name', name.length >= 2 && !/[\r\n<>]/.test(name));
+  check('name', isName(name));
   const birthDate = text(r['birthDate'], 10) ?? '';
   check('birthDate', isBirthDate(birthDate, now));
   const phone = text(r['phone'], LIMITS.phone) ?? '';
@@ -96,7 +106,7 @@ export function parseRegistration(input: unknown, now = new Date()): { ok: true;
   const signature = text(r['signature'], LIMITS.signature) ?? '';
   check('signature', signature.length >= 2);
   const signedOn = text(r['signedOn'], 10) ?? '';
-  check('signedOn', isIsoDate(signedOn) && Math.abs(Date.parse(signedOn) - now.getTime()) < 3 * 864e5);
+  check('signedOn', isSigningDate(signedOn, now));
 
   if (bad.length) return { ok: false, fields: bad };
   return {

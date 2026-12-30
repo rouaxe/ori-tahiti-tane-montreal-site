@@ -28,11 +28,17 @@ export class ContentStore {
   async refresh(): Promise<void> {
     try {
       const raw = await this.backend.loadContent();
-      if (raw && !this.editing()) this.patch.set(readPatch(raw));
+      // Rien de neuf depuis la mise en ligne : inutile de tout recalculer
+      if (raw && !this.editing() && JSON.stringify(raw) !== JSON.stringify(published)) this.patch.set(readPatch(raw));
     } catch {
       // Serveur injoignable : la page garde le contenu de la dernière mise en ligne
     }
   }
 
-  isHidden(id: SectionId): boolean { return this.content().hidden.includes(id); }
+  isHidden(id: string): boolean { return this.content().hidden.includes(id as SectionId); }
+  /** Faux pour une section masquée ou vide. L'équipe voit tout pendant l'édition. */
+  isShown(id: string): boolean {
+    const c = this.content();
+    return this.editing() || !(this.isHidden(id) || (id === 'galerie' && !c.gallery.length) || (id === 'nouvelles' && !c.news.length));
+  }
 }

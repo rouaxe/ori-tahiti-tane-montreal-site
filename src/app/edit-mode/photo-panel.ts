@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import type { Photo } from '../core/content/content.model';
+import { type Photo, barePhoto } from '../core/content/content.model';
 import { EditorStore } from './editor.store';
 import { MediaPicker } from './media-picker';
 import { PhotoFields } from './photo-fields';
@@ -20,6 +20,6 @@ export class PhotoPanel {
   readonly key = input.required<string>();
   protected readonly photo = computed(() => this.editor.content().photos[this.key()]);
   protected set(p: Partial<Photo>) { const key = this.key(), now = this.photo(); this.editor.update('photos', `${key}.${Object.keys(p)[0]}`, all => { all[key] = { ...now, ...p }; }); }
-  protected replace(p: Photo) { const key = this.key(); this.editor.update('photos', `${key}.src${p.src.slice(-60)}`, all => { all[key] = { src: p.src, alt: p.alt, x: p.x ?? 50, y: p.y ?? 30, ...(p.credit ? { credit: p.credit } : {}) }; }); }
+  protected replace(p: Photo) { const key = this.key(); this.editor.update('photos', `${key}.src${p.src.slice(-60)}`, all => { all[key] = barePhoto(p); }); }
   protected restore() { const key = this.key(); this.editor.update('photos', `${key}.reset`, all => { delete all[key]; }); }
 }

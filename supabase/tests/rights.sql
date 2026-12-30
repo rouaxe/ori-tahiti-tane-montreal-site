@@ -51,8 +51,9 @@ select public.t_is('équipe supprime une fiche', public.t_try('delete from publi
 reset role;
 -- 5. Limite d'envois
 set role service_role;
-select public.t_is('6 envois permis sur 8', (select count(*) from generate_series(1, 8) where public.allow_registration('abc'))::text, '6');
+select public.t_is('30 envois permis sur 35', (select count(*) from generate_series(1, 35) where public.allow_registration('abc'))::text, '30');
 select public.t_is('autre adresse permise', public.allow_registration('def')::text, 'true');
+select public.t_is('150 envois par jour en tout', (select count(*) from generate_series(1, 200) i where public.allow_registration('ip' || i))::text, '119');
 reset role;
 
 select case when ok then '✓ ' else '✗ ' end || label from public.t_result;

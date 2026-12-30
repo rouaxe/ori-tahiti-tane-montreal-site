@@ -1,5 +1,5 @@
 import type { Plan } from '@shared/defaults';
-import type { Localized } from '@shared/registration';
+import { type Localized, isLocalized as isLoc } from '@shared/registration';
 export type { Plan } from '@shared/defaults';
 export type { Lang, Localized } from '@shared/registration';
 
@@ -50,7 +50,6 @@ export function readPatch(raw: unknown): ContentPatch {
   const r = raw as Record<string, unknown>;
   const out: ContentPatch = {};
   const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-  const isLoc = (v: unknown): v is Localized => isObj(v) && typeof v['fr'] === 'string' && typeof v['en'] === 'string';
   const isPhoto = (v: unknown): v is Photo => isObj(v) && typeof v['src'] === 'string' && isLoc(v['alt']);
   const pick = <T>(v: unknown, ok: (x: unknown) => boolean) => Object.fromEntries(Object.entries(isObj(v) ? v : {}).filter(([, x]) => ok(x))) as Record<string, T>;
   if (isObj(r['texts'])) out.texts = pick<TextEntry>(r['texts'], isLoc);
@@ -62,8 +61,7 @@ export function readPatch(raw: unknown): ContentPatch {
   return out;
 }
 
-/** 50 devient « 50 $ » en français et « $50 » en anglais. */
-export function formatPrice(price: number, lang: 'fr' | 'en'): string {
-  const n = Number.isInteger(price) ? String(price) : price.toFixed(2);
-  return lang === 'fr' ? `${n.replace('.', ',')}\u00a0$` : `$${n}`;
-}
+/** Cadrage d'une photo, pour « object-position ». */
+export const framing = (p: Photo): string => `${p.x ?? 50}% ${p.y ?? 30}%`;
+/** La photo seule, sans la légende qu'elle porte dans la galerie. */
+export const barePhoto = (p: Photo): Photo => ({ src: p.src, alt: p.alt, x: p.x ?? 50, y: p.y ?? 30, ...(p.credit ? { credit: p.credit } : {}) });

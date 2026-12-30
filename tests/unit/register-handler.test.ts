@@ -24,7 +24,7 @@ test('enregistre et envoie deux courriels sans aucune réponse de santé', async
   const w = world(), r = await w.post(body());
   assert.equal(r.status, 200); assert.equal(r.body.mailed, true); assert.equal(w.rows.length, 1); assert.deepEqual(w.status, ['envoye']);
   assert.deepEqual(w.mails.map(m => m.to), ['teva@exemple.ca', 'equipe@exemple.ca']);
-  assert.match(w.mails[0].text, /Mardi 19 h/); assert.match(w.mails[0].text, /50 \$/); assert.match(w.mails[0].text, /remboursables/);
+  assert.match(w.mails[0].text, /Mardi 19 h/); assert.match(w.mails[0].text, /50\u00a0\$/); assert.match(w.mails[0].text, /remboursables/);
   for (const m of w.mails) assert.doesNotMatch(m.subject + m.text, /Asthme|cardiaques|1992|514/);
 });
 test('sans consignes de l’équipe, la confirmation donne l’adresse des cours', async () => {
@@ -47,6 +47,15 @@ test('un double envoi ne crée ni deuxième fiche ni deuxième courriel', async 
 test('un courriel en panne ne perd pas l’inscription, et le site le sait', async () => {
   const w = world({ send: async () => { throw new Error('smtp'); } }), r = await w.post(body());
   assert.equal(r.status, 200); assert.equal(r.body.mailed, false); assert.equal(w.rows.length, 1); assert.deepEqual(w.status, ['echec']);
+});
+test('les textes de la fiche sont ceux du site, sans balises : traduction vide, français affiché', async () => {
+  const w = world({}, { texts: { 'inscription.terms': { fr: 'Remboursable <b>30 jours</b> &amp; plus', en: '' } } });
+  await w.post(body({ lang: 'en' })); assert.equal(w.rows[0]['terms_text'], 'Remboursable 30 jours & plus');
+});
+test('l’avis à l’équipe est renvoyé après un premier échec', async () => {
+  let tries = 0; const w = world(); const send = w.d.send;
+  w.d.send = async m => { if (m.to === 'equipe@exemple.ca' && tries++ === 0) throw new Error('smtp'); await send(m); };
+  await w.post(body()); assert.equal(tries, 2); assert.equal(w.mails.length, 2);
 });
 test('refuse les autres sites, les robots, les envois trop nombreux et les fiches incomplètes', async () => {
   const w = world();

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { framing } from '../../core/content/content.model';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
 import { EditableText } from '../atoms/editable-text';
@@ -14,7 +15,7 @@ import { Reveal } from '../atoms/reveal';
       <div class="head" appReveal><h2><span appText="nouvelles.title"></span></h2></div>
       @for (n of store.content().news; track n.id) {
         <article [class.plain]="!n.photo" appReveal [attr.data-edit]="store.editing() ? 'news:' + n.id : null" [attr.tabindex]="store.editing() ? 0 : null">
-          @if (n.photo; as p) { <img [src]="p.src" [alt]="lang.pick(p.alt)" [style.object-position]="(p.x ?? 50) + '% ' + (p.y ?? 30) + '%'" loading="lazy" decoding="async"> }
+          @if (n.photo; as p) { <img [src]="p.src" [alt]="lang.pick(p.alt)" [style.object-position]="framing(p)" loading="lazy" decoding="async"> }
           <div><h3 [innerHTML]="lang.pick(n.title)"></h3><p [innerHTML]="lang.pick(n.text)"></p></div>
         </article>
       } @empty { <p>Rien pour l’instant. Cliquez sur « Section : Nouvelles » pour ajouter un texte ou une image. Les visiteurs ne voient pas cette section tant qu’elle est vide.</p> }
@@ -34,5 +35,6 @@ import { Reveal } from '../atoms/reveal';
 })
 export class News {
   protected readonly store = inject(ContentStore);
+  protected readonly framing = framing;
   protected readonly lang = inject(LangService);
 }

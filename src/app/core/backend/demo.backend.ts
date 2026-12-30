@@ -51,6 +51,7 @@ class DemoAdmin extends AdminBackend {
   }
   async verifyCode(): Promise<void> { /* pas de deuxième étape dans la version d'essai */ }
   async signOut(): Promise<void> { /* rien à fermer */ }
+  async loadContent(): Promise<unknown> { return (await read<unknown>('content')) ?? null; }
   saveContent(patch: ContentPatch) { return write('content', patch); }
   async uploadPhoto(photo: Blob): Promise<string> {
     const src = await new Promise<string>((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result as string); f.onerror = () => ko(f.error); f.readAsDataURL(photo); });

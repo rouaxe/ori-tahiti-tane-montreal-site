@@ -52,6 +52,7 @@ export const UI = {
   errEmail: { fr: 'Courriel incomplet, par exemple nom@exemple.ca', en: 'Incomplete email, for example name@example.ca' },
   errPhone: { fr: 'Écrivez les 10 chiffres, par exemple 514 555-0123', en: 'Enter all 10 digits, for example 514 555-0123' },
   errDate: { fr: 'Écrivez la date ainsi : 2026-01-31', en: 'Write the date like this: 2026-01-31' },
+  errToday: { fr: 'Écrivez la date d’aujourd’hui, ainsi : 2026-01-31', en: 'Write today’s date, like this: 2026-01-31' },
   sentTitle: { fr: 'Inscription reçue, māuruuru !', en: 'Registration received, māuruuru!' },
   sentMail: { fr: 'Un courriel de confirmation part vers {email}. S’il n’arrive pas, regardez dans les indésirables.', en: 'A confirmation email is on its way to {email}. If it does not arrive, check your spam folder.' },
   sentNoMail: { fr: 'Votre inscription est bien enregistrée, mais le courriel de confirmation n’est pas parti. L’équipe vous écrira à {email}.', en: 'Your registration is saved, but the confirmation email could not be sent. The team will write to you at {email}.' },

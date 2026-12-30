@@ -34,6 +34,6 @@ export class PlanPanel {
   protected set(p: Partial<Plan>) { const i = this.at(); this.editor.update('plans', `${this.key()}.${Object.keys(p)[0]}`, l => { l[i] = { ...l[i], ...p }; }); }
   protected price(v: string) { const n = Number(v.replace(',', '.')); if (v !== '' && Number.isFinite(n) && n >= 0 && n < 10000) this.set({ price: Math.round(n * 100) / 100 }); }
   protected text(part: 'name' | 'unit' | 'description', lang: keyof Localized, value: string) { const p = this.plan(); if (p) this.set({ [part]: { ...p[part], [lang]: value } }); }
-  protected move(d: number) { const i = this.at(); this.editor.update('plans', `move${Date.now()}`, l => { l.splice(i + d, 0, ...l.splice(i, 1)); }); }
-  protected remove() { const i = this.at(); this.editor.update('plans', `del${Date.now()}`, l => { l.splice(i, 1); }); this.editor.target.set({ kind: 'section', key: 'forfaits' }); }
+  protected move(d: number) { this.editor.moveItem('plans', this.at(), d); }
+  protected remove() { this.editor.removeItem('plans', this.at()); this.editor.target.set({ kind: 'section', key: 'forfaits' }); }
 }

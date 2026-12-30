@@ -44,6 +44,8 @@ export abstract class AdminBackend {
   abstract signIn(email: string, password: string): Promise<SignInStep>;
   abstract verifyCode(code: string): Promise<void>;
   abstract signOut(): Promise<void>;
+  /** Lit la version la plus récente, celle que « saveContent » remplacera. */
+  abstract loadContent(): Promise<unknown>;
   abstract saveContent(patch: ContentPatch): Promise<void>;
   abstract uploadPhoto(photo: Blob): Promise<string>;
   abstract listPhotos(): Promise<string[]>;

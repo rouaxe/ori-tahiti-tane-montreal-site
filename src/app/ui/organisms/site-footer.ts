@@ -24,7 +24,7 @@ import { openSiteTerms } from './site-terms';
       @if (demo) { <p class="map">{{ lang.ui('mapDemo') }}</p> }
       @else { <iframe class="map" [src]="mapFrame()" [title]="lang.ui('map', { address: address() })" loading="lazy" referrerpolicy="no-referrer"></iframe> }
       <nav [attr.aria-label]="lang.ui('navFoot')">
-        @for (l of links; track l) { @if (!store.isHidden(l)) { <a [appJump]="l"><span [appText]="'nav.' + l"></span></a> } }
+        @for (l of links; track l) { <a [appJump]="l"><span [appText]="'nav.' + l"></span></a> }
         <button type="button" (click)="openTerms()">{{ lang.ui('siteTerms') }}</button>
         <button type="button" (click)="admin.emit()">{{ lang.ui('admin') }}</button>
       </nav>
@@ -49,7 +49,7 @@ import { openSiteTerms } from './site-terms';
 })
 export class SiteFooter {
   protected readonly lang = inject(LangService);
-  protected readonly store = inject(ContentStore);
+  private readonly store = inject(ContentStore);
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly links: SectionId[] = ['esprit', 'galerie', 'forfaits', 'inscription'];
   protected readonly email = TEAM_EMAIL;

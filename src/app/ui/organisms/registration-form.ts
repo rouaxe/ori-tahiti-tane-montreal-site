@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
-import { type Answer, QUESTIONS, type Registration, isBirthDate, isEmail, isIsoDate, isPhone, needsInjuryDetails } from '@shared/registration';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { type Answer, LIMITS, QUESTIONS, type Registration, isBirthDate, isEmail, isName, isPhone, isSigningDate, needsInjuryDetails } from '@shared/registration';
 import { Backend, RegisterError, type RegisterResult } from '../../core/backend/backend';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
@@ -33,10 +33,10 @@ type Errors = Partial<Record<string, UiKey>>;
         <fieldset class="form-step" [hidden]="at() !== 0">
           <legend tabindex="-1">{{ lang.ui('legend1') }}</legend>
           <div class="fields">
-            <app-text-field name="name" [label]="lang.ui('name')" autocomplete="name" [(value)]="name" (valueChange)="recheck('name')" [error]="errors()['name']" />
+            <app-text-field name="name" [max]="limits.name" [label]="lang.ui('name')" autocomplete="name" [(value)]="name" (valueChange)="recheck('name')" [error]="errors()['name']" />
             <app-date-field name="birthDate" [label]="lang.ui('birth')" autocomplete="bday" [startYear]="2000" [(value)]="birthDate" (valueChange)="recheck('birthDate')" [error]="errors()['birthDate']" />
-            <app-text-field name="phone" type="tel" [label]="lang.ui('phone')" autocomplete="tel" [max]="40" [(value)]="phone" (valueChange)="recheck('phone')" [error]="errors()['phone']" />
-            <app-text-field name="email" type="email" [label]="lang.ui('email')" autocomplete="email" [max]="254" [(value)]="email" (valueChange)="recheck('email')" [error]="errors()['email']" />
+            <app-text-field name="phone" type="tel" [label]="lang.ui('phone')" autocomplete="tel" [max]="limits.phone" [(value)]="phone" (valueChange)="recheck('phone')" [error]="errors()['phone']" />
+            <app-text-field name="email" type="email" [label]="lang.ui('email')" autocomplete="email" [max]="limits.email" [(value)]="email" (valueChange)="recheck('email')" [error]="errors()['email']" />
           </div>
           <app-choice class="plan" name="planId" [choices]="plans()" [value]="draft.planId()" (valueChange)="draft.planId.set($event); recheck('planId')" [error]="errors()['planId']"><strong>{{ lang.ui('plan') }}</strong></app-choice>
         </fieldset>
@@ -47,8 +47,8 @@ type Errors = Partial<Record<string, UiKey>>;
               @if (q.id === 'q11') { <h3 class="sub">{{ lang.ui('legend4b') }}</h3> }
               <app-choice [name]="q.id" [choices]="q.limited ? yesNoLimited() : yesNo()" [value]="answers()[q.id] ?? ''" (valueChange)="answer(q.id, $event)" [error]="errors()[q.id]"><span [appText]="'inscription.' + q.id"></span></app-choice>
             }
-            @if (s.at === 2) { <app-text-field class="more" name="injuryDetails" [area]="true" [max]="2000" [label]="lang.ui('injuryDetails')" [(value)]="injuryDetails" (valueChange)="recheck('injuryDetails')" [error]="errors()['injuryDetails']" /> }
-            @if (s.at === 3) { <app-text-field class="more" name="otherDetails" [area]="true" [max]="2000" [label]="lang.ui('otherDetails')" [(value)]="otherDetails" /> }
+            @if (s.at === 2) { <app-text-field class="more" name="injuryDetails" [area]="true" [max]="limits.details" [label]="lang.ui('injuryDetails')" [(value)]="injuryDetails" (valueChange)="recheck('injuryDetails')" [error]="errors()['injuryDetails']" /> }
+            @if (s.at === 3) { <app-text-field class="more" name="otherDetails" [area]="true" [max]="limits.details" [label]="lang.ui('otherDetails')" [(value)]="otherDetails" /> }
           </fieldset>
         }
         <fieldset class="form-step" [hidden]="at() !== 4">
@@ -58,15 +58,15 @@ type Errors = Partial<Record<string, UiKey>>;
             <app-check name="terms" [(value)]="terms" (valueChange)="recheck('terms')" [error]="errors()['terms']"><span appText="inscription.terms"></span></app-check>
             <app-check name="consent" [(value)]="consent" (valueChange)="recheck('consent')" [error]="errors()['consent']"><span appText="inscription.consent"></span></app-check>
             <div class="fields">
-              <app-text-field name="signature" [label]="lang.ui('signature')" [(value)]="signature" (valueChange)="recheck('signature')" [error]="errors()['signature']" />
+              <app-text-field name="signature" [max]="limits.signature" [label]="lang.ui('signature')" [(value)]="signature" (valueChange)="recheck('signature')" [error]="errors()['signature']" />
               <app-date-field name="signedOn" [label]="lang.ui('date')" [(value)]="signedOn" (valueChange)="recheck('signedOn')" [error]="errors()['signedOn']" />
             </div>
           </div>
         </fieldset>
-        <label class="trap" aria-hidden="true">Ne pas remplir<input name="website" tabindex="-1" autocomplete="off" [value]="website()" (input)="website.set($any($event.target).value)"></label>
+        <label class="sr" aria-hidden="true">Ne pas remplir<input name="website" tabindex="-1" autocomplete="off" [value]="website()" (input)="website.set($any($event.target).value)"></label>
         <div class="buttons">
           @if (at() > 0) { <button type="button" class="btn line" (click)="show(at() - 1)">{{ lang.ui('back') }}</button> }
-          <button type="submit" class="btn" [disabled]="busy()">{{ lang.ui(busy() ? 'sending' : at() === 4 ? 'send' : 'next') }}<app-icon name="arrow" /></button>
+          <button type="submit" class="btn" [disabled]="busy() || !live()">{{ lang.ui(busy() ? 'sending' : at() === 4 ? 'send' : 'next') }}<app-icon name="arrow" /></button>
         </div>
         <p class="status" role="status">{{ message() }}</p>
       </form>
@@ -90,7 +90,6 @@ type Errors = Partial<Record<string, UiKey>>;
     .buttons { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
     .status { margin-top: 18px; color: var(--error); font-weight: 700; font-size: 19px; }
     .status:empty { display: none; }
-    .trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .done { display: grid; gap: 16px; justify-items: start; padding: clamp(24px, 4vw, 48px); background: var(--card); border: 3px solid var(--leaf); animation: rise 420ms var(--out); }
     .done:focus { outline: none; }
     .done h3 { font-size: clamp(30px, 4vw, 52px); }
@@ -110,6 +109,9 @@ export class RegistrationForm {
   private readonly scroll = inject(ScrollService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  /** Avant la fin du chargement, le navigateur enverrait le formulaire lui-même et tout serait perdu. */
+  protected readonly live = signal(false);
+  protected readonly limits = LIMITS;
   protected readonly steps = STEPS;
   protected readonly healthSteps = [
     { at: 1, legend: 'legend2' as UiKey, questions: QUESTIONS.filter(q => q.section === 1) },
@@ -151,11 +153,13 @@ export class RegistrationForm {
       : `${n} answer${n > 1 ? 's are' : ' is'} missing, shown in red above.`;
   });
 
+  constructor() { afterNextRender(() => this.live.set(true)); }
+
   /** Erreurs d'une étape, dans l'ordre où les champs apparaissent. */
   private check(step: number): Errors {
-    const e: Errors = {}, filled = (v: string) => v.trim().length >= 2;
+    const e: Errors = {};
     if (step === 0) {
-      if (!filled(this.name())) e['name'] = 'errRequired';
+      if (!isName(this.name().trim())) e['name'] = 'errRequired';
       if (!isBirthDate(this.birthDate())) e['birthDate'] = 'errDate';
       if (!isPhone(this.phone())) e['phone'] = 'errPhone';
       if (!isEmail(this.email().trim())) e['email'] = 'errEmail';
@@ -167,8 +171,8 @@ export class RegistrationForm {
       if (!this.accurate()) e['accurate'] = 'errTick';
       if (!this.terms()) e['terms'] = 'errTick';
       if (!this.consent()) e['consent'] = 'errTick';
-      if (!filled(this.signature())) e['signature'] = 'errRequired';
-      if (!isIsoDate(this.signedOn())) e['signedOn'] = 'errDate';
+      if (this.signature().trim().length < 2) e['signature'] = 'errRequired';
+      if (!isSigningDate(this.signedOn())) e['signedOn'] = 'errToday';
     }
     return e;
   }

@@ -18,14 +18,13 @@ import { Icon } from '../atoms/icon';
           <button type="button" class="ctl next" [attr.aria-label]="lang.ui('nextPhoto')" (click)="step(1)"><app-icon name="right" /></button>
         </div>
         <p class="caption">{{ lang.pick(p.caption) }}</p>
-        <div class="strip">@for (t of photos(); track $index) { <button type="button" [attr.aria-current]="$index === at() ? 'true' : null" [attr.aria-label]="'Photo ' + ($index + 1) + ' : ' + lang.pick(t.caption)" (click)="show($index)"><img [src]="t.src" alt=""></button> }</div>
+        <div class="strip">@for (t of photos(); track $index) { <button type="button" [attr.aria-current]="$index === at() ? 'true' : null" [attr.aria-label]="'Photo ' + ($index + 1) + ' : ' + lang.pick(t.caption)" (click)="show($index)"><img [src]="t.src" alt="" loading="lazy" decoding="async"></button> }</div>
       }
     </dialog>
   `,
   styles: `
     dialog { width: min(940px, 92vw); height: min(660px, 82dvh); max-width: none; max-height: none; margin: auto; padding: 14px clamp(12px, 2vw, 24px) 18px; border: 0; background: #17100A; color: var(--cream); overflow: hidden; }
     dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 12px; animation: open 260ms var(--out); }
-    dialog::backdrop { background: rgb(36 25 15 / .62); }
     @keyframes open { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
     @keyframes slide { from { opacity: 0; transform: translateX(var(--from, 24px)); } to { opacity: 1; transform: none; } }
     .top { display: flex; justify-content: space-between; align-items: center; }

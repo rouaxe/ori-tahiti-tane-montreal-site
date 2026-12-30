@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
+import { formatPrice } from '@shared/registration';
 import { TableModule } from 'primeng/table';
 import type { RegistrationRow, Status } from '../core/backend/backend';
 import { EditorStore } from './editor.store';
@@ -31,7 +32,7 @@ const flagged = (r: RegistrationRow) => !!r.otherDetails || r.answers.some(a => 
             <td><select class="input" [attr.aria-label]="'État de l’inscription de ' + r.name" [value]="r.status" (change)="status(r, $any($event.target).value)">@for (s of states; track s.value) { <option [value]="s.value" [selected]="s.value === r.status">{{ s.name }}</option> }</select></td>
           </tr></ng-template>
           <ng-template #expandedrow let-r><tr><td colspan="7"><div class="sheet">
-            <dl><div><dt>Téléphone d’urgence</dt><dd>{{ r.phone }}</dd></div><div><dt>Courriel</dt><dd>{{ r.email }}</dd></div><div><dt>Naissance</dt><dd>{{ r.birthDate }}</dd></div><div><dt>Prix au moment de l’inscription</dt><dd>{{ r.planPrice }} $</dd></div><div><dt>Signature</dt><dd>{{ r.signature }}, {{ r.signedOn }}</dd></div></dl>
+            <dl><div><dt>Téléphone d’urgence</dt><dd>{{ r.phone }}</dd></div><div><dt>Courriel</dt><dd>{{ r.email }}</dd></div><div><dt>Langue</dt><dd>{{ r.lang === 'en' ? 'Anglais' : 'Français' }}</dd></div><div><dt>Naissance</dt><dd>{{ r.birthDate }}</dd></div><div><dt>Prix au moment de l’inscription</dt><dd>{{ price(r.planPrice, 'fr') }}</dd></div><div><dt>Signature</dt><dd>{{ r.signature }}, {{ r.signedOn }}</dd></div></dl>
             <ul>@for (a of r.answers; track a.id) { <li><span>{{ a.question }}</span><b>{{ a.answer === 'limites' ? 'Avec limitations' : a.answer === 'oui' ? 'Oui' : 'Non' }}</b></li> }</ul>
             @if (r.injuryDetails) { <p><b>Blessures :</b> {{ r.injuryDetails }}</p> } @if (r.otherDetails) { <p><b>Précisions :</b> {{ r.otherDetails }}</p> } @if (r.termsText) { <p><b>Conditions acceptées :</b> {{ r.termsText }}</p> }
             <div class="row">
@@ -47,7 +48,6 @@ const flagged = (r: RegistrationRow) => !!r.otherDetails || r.answers.some(a => 
   styleUrl: './panel.css',
   styles: `
     dialog { width: min(1200px, 96vw); height: min(860px, 92dvh); max-width: none; max-height: none; padding: 20px clamp(14px, 2vw, 28px); border: 3px solid var(--ink); background: var(--card); color: var(--ink); font: 400 16px/1.45 var(--body); overflow: auto; }
-    dialog::backdrop { background: rgb(36 25 15 / .62); }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
     h2 { font-size: 34px; text-transform: none; }
     .find { display: grid; gap: 6px; font-weight: 700; flex: 1 1 320px; margin-bottom: 14px; }
@@ -65,6 +65,7 @@ const flagged = (r: RegistrationRow) => !!r.otherDetails || r.answers.some(a => 
 export class RegistrationsTable {
   private readonly editor = inject(EditorStore);
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
+  protected readonly price = formatPrice;
   readonly closed = output();
   protected readonly states: { value: Status; name: string }[] = [{ value: 'nouvelle', name: 'Nouvelle' }, { value: 'confirmee', name: 'Confirmée' }, { value: 'archivee', name: 'Archivée' }];
   protected readonly rows = signal<Row[] | null>(null);

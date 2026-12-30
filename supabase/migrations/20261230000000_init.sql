@@ -116,22 +116,24 @@ create index register_attempts_recent on public.register_attempts (ip_hash, at);
 alter table public.register_attempts enable row level security;
 revoke all on public.register_attempts from anon, authenticated;
 
--- Compte l'essai et dit s'il est permis. Le verrou empêche de passer la limite avec des envois simultanés.
-create function public.allow_registration(p_ip_hash text, p_max integer default 6) returns boolean
+-- Compte l'essai et dit s'il est permis : 30 par heure pour une même connexion (tout un cours partage le Wi-Fi du studio),
+-- 150 par jour en tout, pour qu'un robot ne vide pas le quota de courriels. Le verrou tient même avec des envois simultanés.
+create function public.allow_registration(p_ip_hash text, p_max integer default 30, p_total integer default 150) returns boolean
 language plpgsql security definer set search_path = ''
 as $$
 declare n integer;
 begin
-  perform pg_advisory_xact_lock(hashtextextended(p_ip_hash, 0));
+  perform pg_advisory_xact_lock(hashtextextended('allow_registration', 0));
   delete from public.register_attempts where at < now() - interval '1 day';
+  if (select count(*) from public.register_attempts) >= p_total then return false; end if;
   select count(*) into n from public.register_attempts where ip_hash = p_ip_hash and at > now() - interval '1 hour';
   if n >= p_max then return false; end if;
   insert into public.register_attempts (ip_hash) values (p_ip_hash);
   return true;
 end;
 $$;
-revoke all on function public.allow_registration(text, integer) from public, anon, authenticated;
-grant execute on function public.allow_registration(text, integer) to service_role;
+revoke all on function public.allow_registration(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.allow_registration(text, integer, integer) to service_role;
 grant select, insert, update on public.registrations to service_role;
 grant select on public.site_content, public.mail_settings to service_role;
 

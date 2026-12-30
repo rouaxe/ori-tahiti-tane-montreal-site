@@ -19,11 +19,9 @@ export class EditorStore {
   readonly busy = signal(false);
   readonly expired = signal(false);
   private readonly saved = signal('{}');
-  private readonly past = signal<string[]>([]);
+  private readonly past = signal<ContentPatch[]>([]);
   readonly canUndo = computed(() => this.past().length > 0);
   readonly dirty = computed(() => JSON.stringify(this.store.patch()) !== this.saved());
-  /** Change à chaque annulation, pour que le panneau relise les valeurs. */
-  readonly revision = signal(0);
   private lastTag = '';
   private lastTime = 0;
 
@@ -31,7 +29,7 @@ export class EditorStore {
 
   /** Modifie une partie du contenu. Les petites retouches successives d'un même réglage s'annulent d'un seul coup. */
   update<K extends keyof SiteContent>(part: K, tag: string, fn: (value: SiteContent[K]) => SiteContent[K] | void): void {
-    const now = Date.now(), before = JSON.stringify(this.store.patch());
+    const now = Date.now(), before = this.store.patch();
     // Textes et photos : seules les entrées modifiées sont gardées. Listes : la liste entière.
     const own = this.store.patch()[part] ?? (part === 'texts' || part === 'photos' ? ({} as SiteContent[K]) : this.content()[part]);
     const draft = structuredClone(own);
@@ -42,13 +40,15 @@ export class EditorStore {
     this.store.patch.update(p => ({ ...p, [part]: next }));
   }
 
+  moveItem(part: 'plans' | 'news' | 'gallery', i: number, by: number): void { this.update(part, `move${Date.now()}`, (l: unknown[]) => { l.splice(i + by, 0, ...l.splice(i, 1)); }); }
+  removeItem(part: 'plans' | 'news' | 'gallery', i: number): void { this.update(part, `del${Date.now()}`, (l: unknown[]) => { l.splice(i, 1); }); }
+
   undo(): void {
     const last = this.past().at(-1);
     if (last === undefined) return;
     this.past.update(p => p.slice(0, -1));
     this.lastTag = '';
-    this.store.patch.set(JSON.parse(last) as ContentPatch);
-    this.revision.update(r => r + 1);
+    this.store.patch.set(last);
     const t = this.target();
     if (t && (t.kind === 'plan' || t.kind === 'news' || t.kind === 'gallery')) this.target.set(null);
   }

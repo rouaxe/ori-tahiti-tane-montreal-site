@@ -1,6 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, afterNextRender, inject, signal } from '@angular/core';
-import { ContentStore } from '../../core/content/content.store';
 import type { SectionId } from '../../core/content/content.model';
 import { LangService } from '../../core/i18n/lang.service';
 import { EditableText } from '../atoms/editable-text';
@@ -12,16 +11,16 @@ import { LangSwitch } from '../atoms/lang-switch';
   selector: 'header[appHeader]',
   imports: [EditableText, Jump, LangSwitch],
   template: `
-    <a class="brand" appJump="accueil"><img src="icons/medaillon-fond-clair.svg" alt="" width="62" height="62"><span>‘Ori Tahiti Tāne<small>Montréal</small></span></a>
+    <a class="brand" appJump="accueil"><img src="icons/medaillon.webp" alt="" width="62" height="62"><span>‘Ori Tahiti Tāne<small>Montréal</small></span></a>
     <nav class="bar" [attr.aria-label]="lang.ui('navMain')">
-      @for (l of links; track l) { @if (!store.isHidden(l) || store.editing()) { <a [appJump]="l" [attr.aria-current]="current() === l ? 'true' : null"><span [appText]="'nav.' + l"></span></a> } }
+      @for (l of links; track l) { <a [appJump]="l" [attr.aria-current]="current() === l ? 'true' : null"><span [appText]="'nav.' + l"></span></a> }
     </nav>
     <app-lang-switch />
-    @if (!store.isHidden('inscription')) { <a class="btn small" appJump="inscription"><span appText="nav.inscription"></span></a> }
+    <a class="btn small" appJump="inscription"><span appText="nav.inscription"></span></a>
     <details class="burger"><summary>Menu</summary>
       <nav [attr.aria-label]="lang.ui('navMobile')">
-        @for (l of links; track l) { @if (!store.isHidden(l)) { <a [appJump]="l"><span [appText]="'nav.' + l"></span></a> } }
-        @if (!store.isHidden('inscription')) { <a appJump="inscription"><span appText="nav.inscription"></span></a> }
+        @for (l of links; track l) { <a [appJump]="l"><span [appText]="'nav.' + l"></span></a> }
+        <a appJump="inscription"><span appText="nav.inscription"></span></a>
       </nav>
     </details>
   `,
@@ -46,7 +45,6 @@ import { LangSwitch } from '../atoms/lang-switch';
 })
 export class SiteHeader {
   protected readonly lang = inject(LangService);
-  protected readonly store = inject(ContentStore);
   protected readonly links: SectionId[] = ['esprit', 'galerie', 'forfaits', 'conditions'];
   protected readonly current = signal('');
 

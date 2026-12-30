@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import type { NewsItem, Photo } from '../core/content/content.model';
+import { type NewsItem, type Photo, barePhoto } from '../core/content/content.model';
 import { EditorStore } from './editor.store';
 import { MediaPicker } from './media-picker';
 import { PhotoFields } from './photo-fields';
@@ -30,8 +30,8 @@ export class NewsPanel {
   protected readonly item = computed<NewsItem | undefined>(() => this.editor.content().news[this.at()]);
   protected set(p: Partial<NewsItem>, tag = Object.keys(p)[0]) { const i = this.at(); this.editor.update('news', `${this.key()}.${tag}`, l => { l[i] = { ...l[i], ...p }; }); }
   protected text(part: 'title' | 'text', lang: 'fr' | 'en', v: string) { const n = this.item(); if (n) this.set({ [part]: { ...n[part], [lang]: v } }, part + lang); }
-  protected photo(p: Photo) { this.set({ photo: { src: p.src, alt: p.alt, x: p.x ?? 50, y: p.y ?? 30, ...(p.credit ? { credit: p.credit } : {}) } }, `src${Date.now()}`); }
+  protected photo(p: Photo) { this.set({ photo: barePhoto(p) }, `src${Date.now()}`); }
   protected noPhoto() { const i = this.at(); this.editor.update('news', `nophoto${Date.now()}`, l => { delete l[i].photo; }); }
-  protected move(d: number) { const i = this.at(); this.editor.update('news', `move${Date.now()}`, l => { l.splice(i + d, 0, ...l.splice(i, 1)); }); }
-  protected remove() { const i = this.at(); this.editor.update('news', `del${Date.now()}`, l => { l.splice(i, 1); }); this.editor.target.set({ kind: 'section', key: 'nouvelles' }); }
+  protected move(d: number) { this.editor.moveItem('news', this.at(), d); }
+  protected remove() { this.editor.removeItem('news', this.at()); this.editor.target.set({ kind: 'section', key: 'nouvelles' }); }
 }

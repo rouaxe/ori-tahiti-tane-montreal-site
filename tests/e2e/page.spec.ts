@@ -87,6 +87,7 @@ test('un nom écrit avant la fin du chargement n’est pas perdu', async ({ page
   await page.route('**/*.js', async r => { await gate; await r.continue(); });
   await page.goto('/', { waitUntil: 'commit' });
   await page.locator('#name').fill('Teva Exemple');
+  await expect(page.locator('app-registration-form button[type=submit]')).toBeDisabled();
   release();
   await page.locator('p-datepicker').first().waitFor();
   await expect(page.locator('#name')).toHaveValue('Teva Exemple');

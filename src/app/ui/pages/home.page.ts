@@ -1,7 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import type { SectionId } from '../../core/content/content.model';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
 import { SeoService } from '../../core/seo.service';
@@ -26,14 +25,14 @@ import { Terms } from '../organisms/terms';
     <div id="accueil">
       <header appHeader></header>
       <main id="contenu" tabindex="-1">
-        @if (on('hero')) { <section appHero class="section" data-section="hero" [class.masked]="store.isHidden('hero')"></section> }
-        @if (on('esprit')) { <section appSpirit id="esprit" class="section" data-section="esprit" [class.masked]="store.isHidden('esprit')"></section> }
-        @if (on('raatira')) { <section appRaatira class="section on-dark" data-section="raatira" [class.masked]="store.isHidden('raatira')"></section> }
-        @if (on('galerie') && (store.content().gallery.length || store.editing())) { <section appGallery id="galerie" class="section" data-section="galerie" [class.masked]="store.isHidden('galerie')"></section> }
-        @if (on('nouvelles') && (store.content().news.length || store.editing())) { <section appNews id="nouvelles" class="section" data-section="nouvelles" [class.masked]="store.isHidden('nouvelles')"></section> }
-        @if (on('forfaits')) { <section appPlans id="forfaits" class="section" data-section="forfaits" [class.masked]="store.isHidden('forfaits')"></section> }
-        @if (on('conditions')) { <section appTerms id="conditions" class="section on-dark" data-section="conditions" [class.masked]="store.isHidden('conditions')"></section> }
-        @if (on('inscription')) { <section appRegistration id="inscription" class="section" data-section="inscription" [class.masked]="store.isHidden('inscription')"></section> }
+        @if (store.isShown('hero')) { <section appHero class="section" data-section="hero" [class.masked]="store.isHidden('hero')"></section> }
+        @if (store.isShown('esprit')) { <section appSpirit id="esprit" class="section" data-section="esprit" [class.masked]="store.isHidden('esprit')"></section> }
+        @if (store.isShown('raatira')) { <section appRaatira class="section on-dark" data-section="raatira" [class.masked]="store.isHidden('raatira')"></section> }
+        @if (store.isShown('galerie')) { <section appGallery id="galerie" class="section" data-section="galerie" [class.masked]="store.isHidden('galerie')"></section> }
+        @if (store.isShown('nouvelles')) { <section appNews id="nouvelles" class="section" data-section="nouvelles" [class.masked]="store.isHidden('nouvelles')"></section> }
+        @if (store.isShown('forfaits')) { <section appPlans id="forfaits" class="section" data-section="forfaits" [class.masked]="store.isHidden('forfaits')"></section> }
+        @if (store.isShown('conditions')) { <section appTerms id="conditions" class="section on-dark" data-section="conditions" [class.masked]="store.isHidden('conditions')"></section> }
+        @if (store.isShown('inscription')) { <section appRegistration id="inscription" class="section" data-section="inscription" [class.masked]="store.isHidden('inscription')"></section> }
       </main>
       <footer appFooter class="on-dark" (admin)="openAdmin()"></footer>
     </div>
@@ -49,10 +48,8 @@ export class HomePage {
   protected readonly store = inject(ContentStore);
   private readonly doc = inject(DOCUMENT);
   protected readonly admin = signal(false);
-  private readonly shown = computed(() => { const hidden = this.store.content().hidden, all = this.store.editing(); return (id: SectionId) => all || !hidden.includes(id); });
 
   constructor() { inject(SeoService); }
-  protected on(id: SectionId) { return this.shown()(id); }
   protected openAdmin() { this.admin.set(true); }
   protected skip(e: Event) { e.preventDefault(); this.doc.getElementById('contenu')?.focus(); }
 }

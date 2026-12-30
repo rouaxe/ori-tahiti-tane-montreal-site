@@ -71,6 +71,12 @@ Les avis d'inscription arrivent à `oritahititane.mtl@gmail.com`. Pour changer :
 - Téléphone perdu : dans le tableau de bord Supabase, retirer le facteur MFA du compte, puis se reconnecter.
 - Le mode édition garde les 50 dernières versions du contenu dans `site_content_history`.
 
+- Deux personnes peuvent modifier le site, mais pas en même temps : la deuxième est prévenue et n'écrase rien.
+
+## Entretien
+
+La mise en ligne repart chaque nuit pour que Google lise les textes et les prix à jour. GitHub coupe cette tâche après 60 jours sans changement dans le dépôt : la réactiver dans *Actions → Mise en ligne → Enable workflow*. Les visiteurs, eux, voient toujours le contenu à jour.
+
 ## Crédits
 
 Photos d'origine : République de Corée (KOREA.NET) et Eric Beugnot, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). La fenêtre « Conditions du site » crédite automatiquement les photos encore utilisées : la licence l'exige, ne pas la retirer.

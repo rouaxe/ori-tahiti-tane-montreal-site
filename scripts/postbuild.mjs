@@ -2,11 +2,10 @@
 import { createHash } from 'node:crypto';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { SITE_CONFIG } from '../src/config/site.config.ts';
 
 const root = process.argv[2] ?? 'dist/browser';
-const config = await readFile('src/config/site.config.ts', 'utf8');
-const get = k => new RegExp(`${k}: '([^']*)'`).exec(config)?.[1] ?? '';
-const site = get('siteUrl'), api = get('supabaseUrl');
+const { siteUrl: site, supabaseUrl: api } = SITE_CONFIG;
 
 for (const page of ['index.html', 'en/index.html']) {
   const file = join(root, page);

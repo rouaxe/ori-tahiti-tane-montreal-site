@@ -11,5 +11,5 @@ export function cleanHtml(node: Node): string {
     if (/^(DIV|P)$/.test(c.tagName)) return (i ? '<br>' : '') + inner.replace(/<br>$/, '');
     return tag && inner ? `<${tag}>${inner}</${tag}>` : inner;
   }).join('');
-  return walk(node).replace(/^(<br>)+|(<br>)+$/g, '').replace(/\u00a0(?=\S)/g, m => m).trim();
+  return walk(node).replace(/^(<br>)+|(<br>)+$/g, '').trim();
 }

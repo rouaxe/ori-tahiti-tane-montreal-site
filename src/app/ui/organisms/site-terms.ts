@@ -27,7 +27,6 @@ export const openSiteTerms = () => (document.getElementById(ID) as HTMLDialogEle
   `,
   styles: `
     dialog { width: min(680px, 92vw); max-height: 84dvh; margin: auto; padding: 0; border: 3px solid var(--ink); background: var(--card); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
-    dialog::backdrop { background: rgb(36 25 15 / .62); }
     .in { display: grid; gap: 24px; padding: 0 clamp(20px, 4vw, 36px) 32px; }
     .top { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; background: var(--card); border-bottom: 3px solid var(--ink); }
     h2 { font-size: clamp(28px, 4vw, 38px); }

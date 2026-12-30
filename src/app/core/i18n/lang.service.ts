@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import type { Lang, Localized } from '@shared/registration';
+import { type Lang, type Localized, pick } from '@shared/registration';
 import { filter, map } from 'rxjs';
 import { UI, type UiKey } from './ui-strings';
 
@@ -21,7 +21,7 @@ export class LangService {
   }
 
   pick(value: Localized): string {
-    if (this.lang() === 'en' && value.en) return value.en;
+    if (this.lang() === 'en') return pick(value, 'en');
     // Espace insécable avant la ponctuation double : jamais de « : » seul en début de ligne
     return value.fr.replace(/ (?=[:;?!»$])/g, '\u00a0');
   }

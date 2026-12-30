@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { type Plan, formatPrice } from '../../core/content/content.model';
+import { formatPrice } from '@shared/registration';
+import type { Plan } from '../../core/content/content.model';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
 import { RegistrationDraft } from '../../core/registration-draft';

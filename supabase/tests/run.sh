@@ -14,4 +14,4 @@ run() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qtA "$@"; }
 run -f "$here/stubs.sql"
 for m in "$here"/../migrations/*.sql; do run -f "$m"; done
 run -f "$here/rights.sql" | grep -E '^(✓|✗)' || true
-test "$(run -c 'select bool_and(ok) and count(*) = 30 from public.t_result')" = t && echo 'Droits : tout est correct.'
+test "$(run -c 'select bool_and(ok) and count(*) = 31 from public.t_result')" = t && echo 'Droits : tout est correct.'

@@ -1,6 +1,6 @@
 import { ADDRESS, DEFAULT_PLANS, type Plan, HEALTH_CONSENT as DEFAULT_CONSENT, TERMS as DEFAULT_TERMS } from '../_shared/defaults.ts';
-import { confirmationMail, type Mail, noticeMail } from '../_shared/mail.ts';
-import { type Localized as Loc, QUESTIONS, parseRegistration } from '../_shared/registration.ts';
+import { confirmationMail, type Mail, noticeMail, plain } from '../_shared/mail.ts';
+import { type Localized as Loc, QUESTIONS, formatPrice, isLocalized, parseRegistration, pick } from '../_shared/registration.ts';
 
 /** Ce dont la fonction a besoin. Les essais automatiques fournissent des versions factices. */
 export interface Deps {
@@ -15,8 +15,6 @@ export interface Deps {
   setMailStatus(id: string, status: 'envoye' | 'echec'): Promise<void>;
   send(mail: Mail): Promise<void>;
 }
-
-const isLoc = (v: unknown): v is Loc => typeof v === 'object' && v !== null && typeof (v as Loc).fr === 'string' && typeof (v as Loc).en === 'string';
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
   const origin = req.headers.get('origin') ?? '';
@@ -45,10 +43,10 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   // Le prix et les textes viennent du serveur, jamais du navigateur : la fiche garde ce qui était affiché ce jour-là
   const content = await d.content();
   const texts = (content['texts'] ?? {}) as Record<string, unknown>;
-  const wording = (key: string, fallback: Loc) => { const t = texts[key]; return (isLoc(t) ? t : fallback)[r.lang] || fallback[r.lang]; };
+  const wording = (key: string, fallback: Loc) => { const t = texts[key]; return plain((isLocalized(t) && pick(t, r.lang)) || pick(fallback, r.lang)); };
   const plans = (Array.isArray(content['plans']) ? content['plans'] : DEFAULT_PLANS) as Pick<Plan, 'id' | 'name' | 'price'>[];
   const plan = plans.find(p => p.id === r.planId);
-  if (!plan || !isLoc(plan.name) || typeof plan.price !== 'number') return reply(400, { error: 'fields', fields: ['planId'] });
+  if (!plan || !isLocalized(plan.name) || typeof plan.price !== 'number') return reply(400, { error: 'fields', fields: ['planId'] });
   const termsText = wording('inscription.terms', DEFAULT_TERMS);
 
   const isNew = await d.insert({
@@ -63,9 +61,10 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   let mailed = false;
   try {
     const s = await d.mailSettings();
-    const amount = Number.isInteger(plan.price) ? String(plan.price) : plan.price.toFixed(2);
-    const m = { lang: r.lang, name: r.name, email: r.email, planName: plan.name[r.lang] || plan.name.fr, price: r.lang === 'fr' ? `${amount.replace('.', ',')} $` : `$${amount}`, practiceInfo: r.lang === 'fr' ? s.practice_fr : s.practice_en || s.practice_fr, address: wording('pied.adresse', ADDRESS), termsText };
-    const results = await Promise.allSettled([d.send(confirmationMail(m, s.notify_email)), ...(s.notify_email ? [d.send(noticeMail(m, s.notify_email, d.siteUrl))] : [])]);
+    const m = { lang: r.lang, name: r.name, email: r.email, planName: pick(plan.name, r.lang), price: formatPrice(plan.price, r.lang), practiceInfo: pick({ fr: s.practice_fr, en: s.practice_en }, r.lang), address: wording('pied.adresse', ADDRESS), termsText };
+    // L'avis à l'équipe est tenté deux fois : sans lui, personne ne sait qu'une fiche attend
+    const notice = async () => { const mail = noticeMail(m, s.notify_email, d.siteUrl); await d.send(mail).catch(() => d.send(mail)); };
+    const results = await Promise.allSettled([d.send(confirmationMail(m, s.notify_email)), ...(s.notify_email ? [notice()] : [])]);
     mailed = results[0].status === 'fulfilled';
     for (const x of results) if (x.status === 'rejected') console.error('courriel non envoyé :', x.reason instanceof Error ? x.reason.message : 'erreur');
     await d.setMailStatus(r.id, mailed ? 'envoye' : 'echec');

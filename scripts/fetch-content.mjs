@@ -1,9 +1,8 @@
 // Avant la mise en ligne : reprend le dernier contenu publié, pour que Google et les IA lisent les textes et les prix à jour.
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
+import { SITE_CONFIG } from '../src/config/site.config.ts';
 
-const config = await readFile('src/config/site.config.ts', 'utf8');
-const get = k => new RegExp(`${k}: '([^']*)'`).exec(config)?.[1] ?? '';
-const url = get('supabaseUrl'), key = get('supabaseKey'), out = 'src/config/published-content.json';
+const { supabaseUrl: url, supabaseKey: key } = SITE_CONFIG, out = 'src/config/published-content.json';
 if (!url || !key) {
   console.log('Serveur non configuré : contenu d’origine.');
 } else {

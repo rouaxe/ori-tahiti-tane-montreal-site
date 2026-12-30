@@ -78,6 +78,35 @@ test('changer l’adresse et les conditions du site', async ({ page }) => {
   await expect(page.locator('app-site-terms')).toContainText('Nouveau texte');
 });
 
+test('un onglet resté ouvert n’efface pas le travail d’une autre personne', async ({ page, context }) => {
+  const old = await context.newPage();
+  await old.goto('/');
+  const edit = async (p: typeof page, key: string, text: string) => {
+    await login(p);
+    await p.locator(`[data-edit="text:${key}"]`).click();
+    await p.getByRole('textbox', { name: 'Français' }).fill(text);
+    await p.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(p.getByText('Enregistré', { exact: true })).toBeVisible();
+  };
+  await page.goto('/');
+  await edit(page, 'hero.lead', 'Premier changement');
+  await edit(old, 'hero.city', 'Laval');
+  await page.reload();
+  await expect(page.getByText('Premier changement')).toBeVisible();
+  await expect(page.locator('.city')).toHaveText('Laval');
+});
+
+test('masquer l’inscription retire aussi les boutons qui y mènent', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.getByRole('button', { name: 'Section : Inscription' }).click();
+  await page.getByLabel('Afficher cette section').uncheck();
+  await page.getByRole('button', { name: 'Quitter' }).click();
+  await page.getByRole('button', { name: 'Enregistrer et quitter' }).click();
+  await expect(page.locator('a[href="#inscription"]:visible')).toHaveCount(0);
+  await expect(page.locator('a[href="#forfaits"]:visible').first()).toBeVisible();
+});
+
 test('téléverser une photo, l’ajouter à la galerie, écrire une nouvelle, masquer une section', async ({ page }) => {
   await page.goto('/');
   await login(page);
