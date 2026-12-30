@@ -1,0 +1,12 @@
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes unveil { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes settle { from { transform: scale(1.18); } to { transform: scale(1.04); } }
+@keyframes enter { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+/* Posé par la directive appReveal, seulement si les animations sont permises */
+.reveal { opacity: 0; transform: translateY(34px); }
+.reveal.seen { opacity: 1; transform: none; transition: opacity 700ms var(--out) var(--delay, 0ms), transform 700ms var(--out) var(--delay, 0ms); }
+.reveal.wipe { opacity: 1; transform: none; clip-path: inset(0 100% 0 0); }
+.reveal.wipe.seen { clip-path: inset(0); transition: clip-path 1000ms var(--in-out); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
+}

@@ -1,0 +1,12 @@
+.field { display: grid; gap: 6px; align-content: start; }
+.field > label { font-weight: 600; }
+.input, .p-datepicker-input.p-inputtext {
+  width: 100%; min-height: 52px; padding: 11px 14px; font: 400 17px/1.4 var(--body); color: var(--ink);
+  background: var(--card); border: 2px solid var(--line); border-radius: 0; box-shadow: none;
+}
+.input::placeholder, .p-datepicker .p-datepicker-input.p-inputtext::placeholder { color: #6B5640; opacity: 1; }
+.input:focus-visible, .p-datepicker-input.p-inputtext:focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; border-color: var(--leaf); }
+textarea.input { min-height: 92px; resize: vertical; }
+.field.bad .input, .field.bad .p-datepicker-input.p-inputtext { border: 3px solid var(--error); background: #FFF3EC; }
+.err { display: flex; align-items: center; gap: 8px; color: var(--error); font-weight: 700; font-size: 16px; line-height: 1.35; animation: rise 260ms var(--out); }
+.err::before { content: '!'; flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--error); color: #fff; font: 800 14px/1 var(--body); }

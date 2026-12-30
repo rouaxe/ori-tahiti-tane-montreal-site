@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-demo/
+.angular/
+test-results/
+playwright-report/
+.env*
+supabase/.temp/
+.DS_Store

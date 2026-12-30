@@ -1,0 +1,1 @@
+var n=e=>Math.max(0,e.sessions-e.attended.length),r=(e=new Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit",day:"2-digit"}).format(e);function i(e,t=r()){return e.paidAt?e.endsOn&&e.endsOn<t?"termine":n(e)===0?"epuise":"en-cours":"a-payer"}export{n as a,r as b,i as c};

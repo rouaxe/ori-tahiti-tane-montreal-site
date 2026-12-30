@@ -1,0 +1,7 @@
+dialog { width: min(1320px, 96vw); height: min(860px, 92dvh); max-width: none; max-height: none; padding: 20px clamp(14px, 2vw, 28px); border: 3px solid var(--ink); background: var(--card); color: var(--ink); font: 400 16px/1.45 var(--body); overflow: auto; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+h2 { font-size: 34px; text-transform: none; }
+.tag { font-weight: 700; white-space: nowrap; }
+.tag.hot { display: inline-block; padding: 4px 10px; background: var(--error); color: #fff; }
+.tag.new { display: inline-block; padding: 4px 10px; background: var(--leaf); color: #fff; }
+dialog, dialog * { user-select: text; -webkit-user-select: text; }

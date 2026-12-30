@@ -1,0 +1,52 @@
+name: Mise en ligne
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Chaque nuit : reprend les textes et les prix modifiés, pour les moteurs de recherche
+    - cron: '17 8 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  verifier:
+    uses: ./.github/workflows/verification.yml
+  construire:
+    needs: verifier
+    runs-on: ubuntu-24.04
+    outputs:
+      pret: ${{ steps.config.outputs.pret }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - id: config
+        name: Le serveur est-il relié ?
+        run: |
+          if node -e "import('./src/config/site.config.ts').then(m => process.exit(m.SITE_CONFIG.supabaseUrl ? 0 : 1))"; then
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+            echo "::notice::Supabase n'est pas encore relié : rien n'est publié, l'ancien site reste en ligne."
+          fi
+      - if: steps.config.outputs.pret == 'oui'
+        run: npm ci && npm run build
+      - if: steps.config.outputs.pret == 'oui'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: dist/browser }
+  publier:
+    needs: construire
+    if: needs.construire.outputs.pret == 'oui'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,24 @@
+/* Sérigraphie végétale : couleurs, polices et courbes du site */
+:root {
+  --paper: #F3EAD7;
+  --card: #FFFDF7;
+  --ink: #24190F;
+  --leaf: #2F5230;
+  --leaf-soft: #8FAE62;
+  --leaf-pale: #D5DFBE;
+  --brown: #4A2E1C;
+  --sand: #D9C49A;
+  --line: #8A7358;
+  --red: #B7371F;
+  --error: #A32C16;
+  --error-bg: #F8DDD0;
+  --orange: #E8A13A;
+  --yellow: #E9B83A;
+  --gold: #F0C552;
+  --cream: #F9F1E0;
+  --display: Anton, Impact, sans-serif;
+  --body: 'Archivo Variable', Archivo, Arial, sans-serif;
+  --gutter: clamp(20px, 4vw, 48px);
+  --out: cubic-bezier(.23, 1, .32, 1);
+  --in-out: cubic-bezier(.77, 0, .175, 1);
+}

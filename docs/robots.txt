@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rouaxe.github.io/ori-tahiti-tane-montreal-site/sitemap.xml

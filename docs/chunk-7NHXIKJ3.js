@@ -1,0 +1,1 @@
+var s=class extends Error{constructor(e){super(e);this.reason=e}reason},i=class{},a=class extends Error{constructor(e){super(e);this.key=e}key},o=class{},n=class extends Error{constructor(e,g=!1){super(e);this.expired=g}expired},c=class{};export{s as a,i as b,a as c,o as d,n as e,c as f};
