@@ -22,6 +22,7 @@ async function box<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBR
   }).finally(() => db.close());
 }
 const read = <T>(k: Key) => box<T | undefined>('readonly', s => s.get(k));
+const readRows = async () => (await read<RegistrationRow[]>('rows')) ?? (await import('./demo-registrations')).demoRegistrations();
 const write = (k: Key, v: unknown) => box<void>('readwrite', s => s.put(v, k));
 
 @Injectable()
@@ -37,7 +38,7 @@ export class DemoBackend extends Backend {
       answers: QUESTIONS.map(q => ({ id: q.id, question: q.fr, answer: r.answers[q.id] })), injuryDetails: r.injuryDetails, otherDetails: r.otherDetails, signature: r.signature, signedOn: r.signedOn,
       termsText: '', status: 'nouvelle', paid: false, mailStatus: 'attente',
     };
-    await write('rows', [row, ...((await read<RegistrationRow[]>('rows')) ?? [])]);
+    await write('rows', [row, ...(await readRows())]);
     return 'demo';
   }
   async admin(): Promise<AdminBackend> { return new DemoAdmin(); }
@@ -69,7 +70,7 @@ class DemoAdmin extends AdminBackend {
     return src;
   }
   async listPhotos() { return (await read<string[]>('photos')) ?? []; }
-  async registrations() { return ((await read<RegistrationRow[]>('rows')) ?? []).map(r => ({ ...r, paid: !!r.paid })); }
+  async registrations() { return (await readRows()).map(r => ({ ...r, paid: !!r.paid })); }
   async updateRegistration(id: string, change: RegistrationChange) { await write('rows', (await this.registrations()).map(r => (r.id === id ? { ...r, ...change } : r))); }
   async deleteRegistration(id: string) { await write('rows', (await this.registrations()).filter(r => r.id !== id)); }
   async mailSettings() { return (await read<MailSettings>('mail')) ?? { notifyEmail: TEAM_EMAIL, practiceInfo: { fr: '', en: '' } }; }

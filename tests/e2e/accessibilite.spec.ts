@@ -51,7 +51,7 @@ test('la galerie et le mode édition', async ({ page }) => {
   await page.getByRole('button', { name: 'Mot de passe', exact: true }).click();
   await check(page, 'panneau mot de passe');
   await page.getByRole('button', { name: 'Inscriptions' }).click();
-  await page.getByText('Aucune inscription pour l’instant.').waitFor();
+  await page.getByText('Manutea (exemple)').waitFor();
   await check(page, 'inscriptions');
 });
 test('les réponses dépliées', async ({ page }) => {

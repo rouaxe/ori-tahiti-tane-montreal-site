@@ -172,7 +172,7 @@ test('copier les inscriptions pour Google Sheets, sans la santé', async ({ page
   await page.getByRole('button', { name: 'Copier pour Google Sheets' }).click();
   await expect(page.getByText('Liste copiée')).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text.split('\n')).toHaveLength(2);
+  expect(text.split('\n')).toHaveLength(1 + 1 + 5);
   expect(text).toContain('Teva Exemple');
   expect(text).not.toMatch(/cardiaques|Naissance/);
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refusé')); });
@@ -192,7 +192,7 @@ test('lire une inscription et la supprimer', async ({ page }) => {
   await answers.getByRole('columnheader', { name: 'Réponse' }).click();
   await expect(answers.getByRole('row').nth(1)).toContainText('1992-05-14');
   await page.getByLabel('Paiement reçu de Teva Exemple').check();
-  await expect(page.getByText('Payé', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Teva Exemple/ }).first()).toContainText(/(?<!Non )Payé/);
   await page.getByRole('button', { name: 'Fermer', exact: true }).first().click();
   await page.getByRole('button', { name: 'Inscriptions' }).click();
   await expect(page.getByLabel('Paiement reçu de Teva Exemple')).toBeChecked();
@@ -200,7 +200,7 @@ test('lire une inscription et la supprimer', async ({ page }) => {
   await page.getByLabel('État de l’inscription de Teva Exemple').selectOption('confirmee');
   await page.getByRole('button', { name: 'Supprimer cette fiche' }).click();
   await page.getByRole('button', { name: 'Oui, supprimer' }).click();
-  await expect(page.getByText('Aucune inscription pour l’instant.')).toBeVisible();
+  await expect(page.getByText('Teva Exemple')).toHaveCount(0);
 });
 
 test('trier les inscriptions par paiement', async ({ page }) => {
