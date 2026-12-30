@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AccountStore } from '../../core/account.store';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
 import { SeoService } from '../../core/seo.service';
 import { EditMode } from '../../edit-mode/edit-mode';
+import { AccountDialog } from '../organisms/account-dialog';
 import { Gallery } from '../organisms/gallery';
 import { Hero } from '../organisms/hero';
 import { News } from '../organisms/news';
@@ -19,7 +21,7 @@ import { Terms } from '../organisms/terms';
 
 @Component({
   selector: 'app-home',
-  imports: [EditMode, Gallery, Hero, News, Plans, Raatira, RegistrationSection, RouterOutlet, SiteFooter, SiteHeader, SiteTerms, Spirit, Terms],
+  imports: [AccountDialog, EditMode, Gallery, Hero, News, Plans, Raatira, RegistrationSection, RouterOutlet, SiteFooter, SiteHeader, SiteTerms, Spirit, Terms],
   template: `
     <a class="skip" href="#contenu" (click)="skip($event)">{{ lang.ui('skip') }}</a>
     <div id="accueil">
@@ -38,6 +40,7 @@ import { Terms } from '../organisms/terms';
     </div>
     <app-site-terms />
     @if (admin()) { @defer (on immediate) { <app-edit-mode (left)="admin.set(false)" /> } }
+    @if (account.open()) { @defer (on immediate) { <app-account /> } }
     <router-outlet />
   `,
   styles: '#accueil { overflow: clip; } main:focus { outline: none; }',
@@ -49,7 +52,9 @@ export class HomePage {
   private readonly doc = inject(DOCUMENT);
   protected readonly admin = signal(false);
 
-  constructor() { inject(SeoService); }
+  protected readonly account = inject(AccountStore);
+
+  constructor() { inject(SeoService); afterNextRender(() => this.account.start()); }
   protected openAdmin() { this.admin.set(true); }
   protected skip(e: Event) { e.preventDefault(); this.doc.getElementById('contenu')?.focus(); }
 }

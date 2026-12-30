@@ -40,7 +40,7 @@ export class SectionPanel {
   protected name(key: string) { return plain(this.editor.content().texts[`${key}.title`].fr); }
   protected addPlan() {
     const id = `forfait-${Date.now().toString(36)}`;
-    this.editor.update('plans', id, l => { l.push({ id, name: { fr: 'Nouveau forfait', en: 'New plan' }, price: 0, unit: { fr: 'par mois', en: 'per month' }, description: { fr: 'Décrivez ce forfait.', en: 'Describe this plan.' } }); });
+    this.editor.update('plans', id, l => { l.push({ id, name: { fr: 'Nouveau forfait', en: 'New plan' }, price: 0, sessions: 4, months: 1, unit: { fr: 'par mois', en: 'per month' }, description: { fr: 'Décrivez ce forfait.', en: 'Describe this plan.' } }); });
     this.editor.target.set({ kind: 'plan', key: id });
   }
   protected addNews() {

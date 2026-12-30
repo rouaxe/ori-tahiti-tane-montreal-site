@@ -63,3 +63,19 @@ test('les réponses dépliées', async ({ page }) => {
   await page.getByText('Réponses de Teva Exemple').waitFor();
   await check(page, 'réponses');
 });
+test('le compte d’un membre et les paiements', async ({ page }) => {
+  await page.goto('/?compte');
+  const box = page.getByRole('dialog');
+  await box.getByLabel('Courriel').waitFor();
+  await check(page, 'connexion membre');
+  await box.getByRole('button', { name: /Google/ }).click();
+  await box.getByText('Historique des forfaits').click();
+  await check(page, 'mon compte');
+  await box.getByRole('button', { name: 'Courriel et mot de passe' }).click();
+  await check(page, 'réglages');
+  await box.getByRole('button', { name: 'Fermer' }).click();
+  await login(page);
+  await page.getByRole('button', { name: /^Paiements/ }).click();
+  await page.getByText('exemple2@exemple.ca').first().waitFor();
+  await check(page, 'paiements');
+});

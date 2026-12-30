@@ -1,9 +1,13 @@
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
+import type { Period } from '@shared/periods';
 import type { ContentPatch } from '../content/content.model';
-import { AdminBackend, AdminError, type MailSettings, type RegistrationChange, type RegistrationRow, type SignInStep } from './backend';
+import { AdminBackend, AdminError, type MailSettings, type MemberRow, type RegistrationRow, type SignInStep, type Status } from './backend';
 
 const BUCKET = 'photos';
 const fail = (message: string): never => { throw new AdminError(message); };
+
+interface DbPeriod { id: string; created_at: string; plan_id: string; plan_name: string; price: number; sessions: number; starts_on: string; ends_on: string | null; paid_at: string | null; paid_by: Period['paidBy']; attendances: { held_on: string }[] }
+const toPeriod = (p: DbPeriod): Period => ({ id: p.id, planId: p.plan_id, planName: p.plan_name, price: Number(p.price), sessions: p.sessions, startsOn: p.starts_on, endsOn: p.ends_on, paidAt: p.paid_at, paidBy: p.paid_by, attended: p.attendances.map(a => a.held_on).sort().reverse() });
 
 export class SupabaseAdmin extends AdminBackend {
   readonly needsEmail = true;
@@ -21,6 +25,10 @@ export class SupabaseAdmin extends AdminBackend {
   async signIn(email: string, password: string): Promise<SignInStep> {
     const { error } = await this.db.auth.signInWithPassword({ email, password });
     if (error) fail(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : error.status === 400 ? 'Courriel ou mot de passe incorrect.' : 'Le serveur ne répond pas. Réessayez dans un moment.');
+    // Un membre qui se trompe de porte n'a pas à associer son téléphone
+    const { data: team, error: e1 } = await this.db.rpc('in_team');
+    if (e1) fail('Le serveur ne répond pas. Réessayez dans un moment.');
+    if (!team) { await this.signOut(); fail('Ce compte n’a pas accès au mode édition. Pour votre compte de membre, utilisez « Se connecter » en haut du site.'); }
     return this.secondStep();
   }
 
@@ -101,17 +109,34 @@ export class SupabaseAdmin extends AdminBackend {
   }
 
   async registrations(): Promise<RegistrationRow[]> {
-    const { data, error } = await this.db.from('registrations').select('*').order('created_at', { ascending: false }).limit(1000);
+    const { data, error } = await this.db.from('registrations').select('*, periods(*, attendances(held_on))').order('created_at', { ascending: false }).limit(1000);
     if (error || !data) return this.explain('Les inscriptions n’ont pas pu être chargées.');
     return data.map(r => ({
       id: r.id, createdAt: r.created_at, lang: r.lang, planName: r.plan_name, planPrice: Number(r.plan_price), name: r.name, birthDate: r.birth_date, phone: r.phone, email: r.email,
-      answers: r.answers, injuryDetails: r.injury_details, otherDetails: r.other_details, signature: r.signature, signedOn: r.signed_on, termsText: r.terms_text, status: r.status, paid: r.paid, mailStatus: r.mail_status,
+      answers: r.answers, injuryDetails: r.injury_details, otherDetails: r.other_details, signature: r.signature, signedOn: r.signed_on, termsText: r.terms_text, status: r.status, mailStatus: r.mail_status,
+      periods: (r.periods as DbPeriod[]).sort((a, b) => b.created_at.localeCompare(a.created_at)).map(toPeriod),
     }));
   }
 
-  async updateRegistration(id: string, change: RegistrationChange): Promise<void> {
-    const { data, error } = await this.db.from('registrations').update(change).eq('id', id).select('id');
+  async setStatus(id: string, status: Status): Promise<void> {
+    const { data, error } = await this.db.from('registrations').update({ status }).eq('id', id).select('id');
     if (error || !data?.length) fail('Le changement n’a pas été enregistré.');
+  }
+
+  async setPaid(id: string, paid: boolean): Promise<void> {
+    const { error } = await this.db.rpc('set_paid', { p_registration: id, p_paid: paid });
+    if (error) await this.explain(error.code === 'P0001' ? 'Ce paiement vient de Stripe : il s’annule dans Stripe, pas ici.' : 'Le paiement n’a pas été enregistré.');
+  }
+
+  async setPresent(id: string, present: boolean): Promise<void> {
+    const { error } = await this.db.rpc('set_present', { p_registration: id, p_present: present });
+    if (error) await this.explain('La présence n’a pas été enregistrée.');
+  }
+
+  async members(): Promise<MemberRow[]> {
+    const { data, error } = await this.db.rpc('accounts');
+    if (error || !data) return this.explain('Les comptes n’ont pas pu être chargés.');
+    return (data as { email: string; created_at: string; last_sign_in_at: string | null; google: boolean; name: string | null }[]).map(m => ({ email: m.email, createdAt: m.created_at, lastSignIn: m.last_sign_in_at, google: m.google, name: m.name }));
   }
 
   async deleteRegistration(id: string): Promise<void> {

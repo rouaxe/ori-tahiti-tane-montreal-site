@@ -8,6 +8,8 @@ import { LoginDialog } from './login-dialog';
 import { MailPanel } from './mail-panel';
 import { NewsPanel } from './news-panel';
 import { PasswordPanel } from './password-panel';
+import { PaymentsDialog } from './payments-dialog';
+import { due, lastSeen, payments } from './payments';
 import { PhotoPanel } from './photo-panel';
 import { PlanPanel } from './plan-panel';
 import { RegistrationsTable } from './registrations-table';
@@ -20,7 +22,7 @@ const IDLE = 30 * 60_000;
 /** Mode édition du site : connexion, zones cliquables, panneau et barre d'outils. Chargé seulement à la demande. */
 @Component({
   selector: 'app-edit-mode',
-  imports: [GalleryPanel, LoginDialog, MailPanel, NewsPanel, PasswordPanel, PhotoPanel, PlanPanel, RegistrationsTable, SectionPanel, TextPanel],
+  imports: [GalleryPanel, LoginDialog, MailPanel, NewsPanel, PasswordPanel, PaymentsDialog, PhotoPanel, PlanPanel, RegistrationsTable, SectionPanel, TextPanel],
   providers: [EditorStore],
   template: `
     @if (asking() && editor.admin(); as admin) { <app-login [admin]="admin" [reason]="reason()" (entered)="enter()" (cancelled)="cancelLogin()" /> }
@@ -30,6 +32,7 @@ const IDLE = 30 * 60_000;
         <span class="state" role="status">{{ editor.note() || (editor.dirty() ? 'Changements non enregistrés' : 'Cliquez sur un texte ou une photo') }}</span>
         <button type="button" [disabled]="!editor.canUndo()" (click)="editor.undo()">Annuler</button>
         <button type="button" (click)="list.set(true)">Inscriptions</button>
+        <button type="button" (click)="money.set(true)">Paiements@if (alerts(); as a) { <b class="badge">{{ a }}</b> }</button>
         <button type="button" (click)="pick({ kind: 'mail', key: '' })">Courriels</button>
         <button type="button" (click)="pick({ kind: 'password', key: '' })">Mot de passe</button>
         <button type="button" class="main" [disabled]="!editor.dirty() || editor.busy()" (click)="editor.save()">{{ editor.busy() ? 'Envoi…' : 'Enregistrer' }}</button>
@@ -44,7 +47,8 @@ const IDLE = 30 * 60_000;
           }
         </aside>
       }
-      @if (list()) { <app-registrations (closed)="list.set(false)" /> }
+      @if (list()) { <app-registrations (closed)="list.set(false); count()" /> }
+      @if (money()) { <app-payments (closed)="money.set(false); count()" /> }
       <dialog #ask class="ask" aria-labelledby="ask-t">
         <h2 id="ask-t">Quitter le mode édition ?</h2><p>Vous avez des changements non enregistrés.</p>
         <div class="row"><button type="button" class="main" (click)="ask.close(); saveAndLeave()">Enregistrer et quitter</button><button type="button" (click)="ask.close(); editor.discard(); leave()">Quitter sans enregistrer</button><button type="button" (click)="ask.close()">Continuer</button></div>
@@ -62,6 +66,7 @@ const IDLE = 30 * 60_000;
     .bar button:not(.main) { background: none; color: var(--cream); border-color: var(--cream); }
     .bar .main { border-color: var(--leaf-soft); }
     .bar :focus-visible { outline-color: var(--gold); }
+    .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; background: var(--error); color: #fff; font-size: 14px; white-space: nowrap; }
     .state { margin-right: auto; }
     .panel { position: fixed; z-index: 55; right: 0; top: 0; bottom: 68px; width: 400px; padding: 0 20px 28px; overflow-y: auto; overscroll-behavior: contain; background: var(--card); color: var(--ink); border-left: 3px solid var(--ink); font: 500 16px/1.45 var(--body); }
     .top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 0; background: var(--card); border-bottom: 3px solid var(--ink); }
@@ -85,6 +90,9 @@ export class EditMode {
   protected readonly asking = signal(true);
   protected readonly inside = signal(false);
   protected readonly list = signal(false);
+  protected readonly money = signal(false);
+  /** « 1 nouveau, 2 à relancer », sur le bouton Paiements. */
+  protected readonly alerts = signal('');
   protected readonly reason = signal('');
   private back: HTMLElement | null = null;
   private idle?: ReturnType<typeof setTimeout>;
@@ -135,11 +143,17 @@ export class EditMode {
     }
     this.reason.set('');
     this.editor.expired.set(false);
-    if (!this.inside()) { this.editor.start(); this.inside.set(true); }
+    if (!this.inside()) { this.editor.start(); this.inside.set(true); void this.count(); }
     this.store.editing.set(true);
     this.root.classList.add('editing');
     this.awake();
     setTimeout(() => this.dress());
+  }
+  protected async count() {
+    try {
+      const rows = (await this.editor.admin()?.registrations()) ?? [], fresh = payments(rows, lastSeen()).filter(p => p.fresh).length, late = due(rows).length;
+      this.alerts.set([fresh && `${fresh} ${fresh > 1 ? 'nouveaux' : 'nouveau'}`, late && `${late} à relancer`].filter(Boolean).join(', '));
+    } catch { this.alerts.set(''); /* la fenêtre dira ce qui ne va pas */ }
   }
   protected cancelLogin() {
     // Une réinitialisation abandonnée en route ne laisse aucune session ouverte
@@ -153,7 +167,7 @@ export class EditMode {
     clearTimeout(this.idle);
     if (this.inside() && !this.asking()) this.idle = setTimeout(() => { void this.editor.admin()?.signOut(); this.lock('Session fermée après 30 minutes sans activité. Vos changements sont gardés.'); }, IDLE);
   }
-  private lock(reason: string) { this.list.set(false); this.editor.target.set(null); this.reason.set(reason); this.asking.set(true); }
+  private lock(reason: string) { this.list.set(false); this.money.set(false); this.editor.target.set(null); this.reason.set(reason); this.asking.set(true); }
   protected quit() { if (this.editor.dirty()) this.askBox()?.nativeElement.showModal(); else this.leave(); }
   protected async saveAndLeave() { if (await this.editor.save()) this.leave(); }
   protected leave() {

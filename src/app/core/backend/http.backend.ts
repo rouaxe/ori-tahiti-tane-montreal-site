@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
 import type { Registration } from '@shared/registration';
 import { SITE_CONFIG } from '../../../config/site.config';
-import { type AdminBackend, Backend, RegisterError, type RegisterResult } from './backend';
+import { type AdminBackend, Backend, type MemberBackend, RegisterError, type RegisterResult } from './backend';
+
+/** Où la session d'un membre est gardée dans le navigateur. */
+export const MEMBER_KEY = 'ori-tane-membre';
 
 /** Le site public parle au serveur avec fetch : la bibliothèque Supabase n'est chargée que pour l'équipe. */
 @Injectable()
@@ -40,4 +43,11 @@ export class HttpBackend extends Backend {
     const { SupabaseAdmin } = await import('./supabase.admin');
     return new SupabaseAdmin(this.url, SITE_CONFIG.supabaseKey);
   }
+
+  hasMember(): boolean { try { return localStorage.getItem(MEMBER_KEY) !== null; } catch { return false; } }
+  async member(): Promise<MemberBackend> {
+    const { SupabaseMember } = await import('./supabase.member');
+    return (this.memberBackend ??= new SupabaseMember(this.url, SITE_CONFIG.supabaseKey, SITE_CONFIG.siteUrl));
+  }
+  private memberBackend?: MemberBackend;
 }

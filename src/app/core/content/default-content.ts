@@ -16,7 +16,7 @@ const danseur = photo('danseur', BEUGNOT, t('Danseur ancré sur ses appuis, geno
 const pas = photo('pas', KOREA, t('Danseur tahitien aux jambes tatouées, en appui sur une jambe', 'Tahitian dancer with tattooed legs, balancing on one leg'), t('Tatouages et costume, en plein mouvement', 'Tattoos and costume, in full motion'));
 
 /** Parties de la fenêtre « Conditions du site ». */
-export const SITE_TERMS = ['cgu.1', 'cgu.2', 'cgu.3'];
+export const SITE_TERMS = ['cgu.1', 'cgu.2', 'cgu.3', 'cgu.4'];
 
 /** Contenu d'origine. Le mode édition l'enrichit sans toucher à ce fichier. */
 export const DEFAULT_CONTENT: SiteContent = {
@@ -68,6 +68,8 @@ export const DEFAULT_CONTENT: SiteContent = {
     'cgu.2.text': t('Il est obligatoire pour toute nouvelle personne, avant le premier cours. Si votre état de santé change, prévenez l’instructeur.', 'It is required for every newcomer, before the first class. If your health changes, tell the instructor.'),
     'cgu.3.title': t('Vie privée', 'Privacy'),
     'cgu.3.text': t(`Vos coordonnées et vos réponses de santé servent seulement à votre inscription et à votre sécurité pendant les cours. Pour les consulter, les corriger ou les faire supprimer, écrivez à ${TEAM_EMAIL}. La carte du site vient de Google, qui reçoit votre adresse IP quand elle s’affiche.`, `Your contact details and health answers are used only for your registration and your safety during classes. To see, correct or delete them, write to ${TEAM_EMAIL}. The map on this site comes from Google, which receives your IP address when it is displayed.`),
+    'cgu.4.title': t('Compte et paiements', 'Account and payments'),
+    'cgu.4.text': t(`Le compte est facultatif. L’équipe voit le courriel des comptes créés, les forfaits, les paiements, les présences et le questionnaire de santé. Elle ne voit jamais votre mot de passe et ne peut pas le choisir à votre place : elle peut seulement vous envoyer un code pour en créer un nouveau. Vous changez vous-même votre courriel dans votre compte. Un forfait est à payer à chaque nouvelle période, sans prélèvement automatique. Vous recevez un rappel par courriel quand il est à payer ou qu’il n’a plus de séance. Si vous choisissez « Continuer avec Google », Google nous transmet votre nom et votre courriel. Pour supprimer votre compte, écrivez à ${TEAM_EMAIL}.`, `An account is optional. The team sees the email of created accounts, plans, payments, attendance and the health questionnaire. It never sees your password and cannot choose it for you: it can only send you a code to create a new one. You change your email yourself in your account. A plan is due for each new period, with no automatic charge. You receive an email reminder when it is due or has no classes left. If you choose “Continue with Google”, Google shares your name and email with us. To delete your account, write to ${TEAM_EMAIL}.`),
     'pied.adresse': ADDRESS,
     'inscription.title': t('Inscription et questionnaire de santé', 'Registration and health questionnaire'),
     'inscription.intro': t('Obligatoire pour toute nouvelle personne, avant le premier cours. Vos réponses sont réservées à l’instructeur.', 'Required for every newcomer, before the first class. Your answers are for the instructor only.'),

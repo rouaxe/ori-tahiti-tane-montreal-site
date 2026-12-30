@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { AdminError, type AdminBackend, type SignInStep } from '../core/backend/backend';
-import { PasswordField } from './password-field';
+import { PasswordField } from '../ui/molecules/password-field';
 
 type Step = 'password' | 'forgot' | 'reset' | 'new' | 'code' | 'enroll';
 

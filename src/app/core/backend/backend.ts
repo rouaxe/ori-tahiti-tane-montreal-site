@@ -1,5 +1,7 @@
+import type { Period } from '@shared/periods';
 import type { Answer, Lang, Localized, Registration } from '@shared/registration';
 import type { ContentPatch } from '../content/content.model';
+import type { UiKey } from '../i18n/ui-strings';
 
 export type RegisterResult = 'mailed' | 'saved' | 'demo';
 export class RegisterError extends Error {
@@ -15,6 +17,37 @@ export abstract class Backend {
   abstract register(r: Registration): Promise<RegisterResult>;
   /** Chargé seulement à l'ouverture du mode édition. */
   abstract admin(): Promise<AdminBackend>;
+  /** Vrai si un membre est déjà connecté dans ce navigateur. */
+  abstract hasMember(): boolean;
+  /** Chargé seulement à l'ouverture du compte. */
+  abstract member(): Promise<MemberBackend>;
+}
+
+export class MemberError extends Error { constructor(readonly key: UiKey) { super(key); } }
+export interface Person { id: string; name: string; /** La période la plus récente en premier. */ periods: Period[] }
+export interface Account { email: string; people: Person[] }
+/** Après le choix d'un forfait : page Stripe, paiement au cours, ou paiement fictif de la version d'essai. */
+export type Checkout = { kind: 'stripe'; url: string } | { kind: 'later' } | { kind: 'trial' };
+
+/** Ce qu'un membre peut faire dans son compte. Les erreurs sont des MemberError. */
+export abstract class MemberBackend {
+  /** Faux tant que Google n'est pas réglé dans Supabase : le bouton reste caché. */
+  abstract googleReady(): Promise<boolean>;
+  /** Vrai si la personne est déjà entrée, faux si la page part chez Google. */
+  abstract signInWithGoogle(): Promise<boolean>;
+  abstract signIn(email: string, password: string): Promise<void>;
+  abstract signUp(email: string, password: string): Promise<void>;
+  abstract requestReset(email: string): Promise<void>;
+  abstract requestEmail(email: string): Promise<void>;
+  /** Le code à 6 chiffres reçu par courriel, dans les trois cas. */
+  abstract verify(kind: 'signup' | 'recovery' | 'email_change', email: string, code: string): Promise<void>;
+  /** « current » est inutile juste après une réinitialisation. */
+  abstract changePassword(password: string, current?: string): Promise<void>;
+  abstract signOut(): Promise<void>;
+  abstract account(): Promise<Account>;
+  abstract choose(personId: string, planId: string): Promise<Checkout>;
+  /** Version d'essai seulement. */
+  abstract payTrial(personId: string): Promise<void>;
 }
 
 export type SignInStep =
@@ -29,10 +62,11 @@ export interface RegistrationRow {
   name: string; birthDate: string; phone: string; email: string;
   answers: { id: string; question: string; answer: Answer }[];
   injuryDetails: string; otherDetails: string; signature: string; signedOn: string; termsText: string;
-  status: Status; paid: boolean; mailStatus: 'envoye' | 'echec' | 'attente';
+  status: Status; mailStatus: 'envoye' | 'echec' | 'attente';
+  /** Forfaits successifs, le plus récent en premier. */
+  periods: Period[];
 }
-/** Ce que l'équipe peut changer dans une inscription. Les réponses de la personne restent telles quelles. */
-export type RegistrationChange = Partial<Pick<RegistrationRow, 'status' | 'paid'>>;
+export interface MemberRow { email: string; createdAt: string; lastSignIn: string | null; google: boolean; name: string | null }
 export interface MailSettings { notifyEmail: string; practiceInfo: Localized }
 
 export class AdminError extends Error {
@@ -57,7 +91,12 @@ export abstract class AdminBackend {
   abstract uploadPhoto(photo: Blob): Promise<string>;
   abstract listPhotos(): Promise<string[]>;
   abstract registrations(): Promise<RegistrationRow[]>;
-  abstract updateRegistration(id: string, change: RegistrationChange): Promise<void>;
+  abstract setStatus(id: string, status: Status): Promise<void>;
+  abstract setPaid(id: string, paid: boolean): Promise<void>;
+  /** Présence d'aujourd'hui. */
+  abstract setPresent(id: string, present: boolean): Promise<void>;
+  /** Les comptes créés. L'équipe ne voit ni les mots de passe ni les codes. */
+  abstract members(): Promise<MemberRow[]>;
   abstract deleteRegistration(id: string): Promise<void>;
   abstract mailSettings(): Promise<MailSettings>;
   abstract saveMailSettings(s: MailSettings): Promise<void>;

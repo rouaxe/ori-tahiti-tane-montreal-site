@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { EditorStore } from './editor.store';
-import { PasswordField } from './password-field';
+import { PasswordField } from '../ui/molecules/password-field';
 
 @Component({
   selector: 'app-password-panel',

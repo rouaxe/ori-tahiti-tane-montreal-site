@@ -10,6 +10,7 @@ const PATHS = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="m3.500 6.500 8.500 7 8.500-7"/>',
   lock: '<rect x="4.500" y="10.500" width="15" height="10" rx="1.500"/><path d="M8 10.500V7a4 4 0 0 1 8 0v3.500M12 14.500v2"/>',
   photo: '<rect x="3" y="4" width="18" height="16" rx="1.500"/><circle cx="8.500" cy="9" r="1.700"/><path d="m3.500 17 5.500-5 4 3.500 3-2.500 4.500 4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4 3.800-6 8-6s7.200 2 8 6"/>',
   arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   calendar: '<rect x="3.500" y="5" width="17" height="15.500" rx="1.500"/><path d="M3.500 10h17M8 2.500V7M16 2.500V7"/>',
   close: '<path d="M5 5l14 14M19 5 5 19"/>',

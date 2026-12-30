@@ -1,4 +1,4 @@
-import { ADDRESS, DEFAULT_PLANS, type Plan, HEALTH_CONSENT as DEFAULT_CONSENT, TERMS as DEFAULT_TERMS } from '../_shared/defaults.ts';
+import { ADDRESS, DEFAULT_PLANS, type Plan, planTerms, HEALTH_CONSENT as DEFAULT_CONSENT, TERMS as DEFAULT_TERMS } from '../_shared/defaults.ts';
 import { confirmationMail, type Mail, noticeMail, plain } from '../_shared/mail.ts';
 import { type Localized as Loc, QUESTIONS, formatPrice, isLocalized, parseRegistration, pick } from '../_shared/registration.ts';
 
@@ -50,13 +50,14 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   const content = await d.content();
   const texts = (content['texts'] ?? {}) as Record<string, unknown>;
   const wording = (key: string, fallback: Loc) => { const t = texts[key]; return plain((isLocalized(t) && pick(t, r.lang)) || pick(fallback, r.lang)); };
-  const plans = (Array.isArray(content['plans']) ? content['plans'] : DEFAULT_PLANS) as Pick<Plan, 'id' | 'name' | 'price'>[];
+  const plans = (Array.isArray(content['plans']) ? content['plans'] : DEFAULT_PLANS) as Pick<Plan, 'id' | 'name' | 'price' | 'sessions' | 'months'>[];
   const plan = plans.find(p => p.id === r.planId);
   if (!plan || !isLocalized(plan.name) || typeof plan.price !== 'number') return reply(400, { error: 'fields', fields: ['planId'] });
   const termsText = wording('inscription.terms', DEFAULT_TERMS);
 
+  const span = planTerms(plan);
   const isNew = await d.insert({
-    id: r.id, lang: r.lang, plan_id: plan.id, plan_name: plan.name.fr, plan_price: plan.price, name: r.name, birth_date: r.birthDate, phone: r.phone, email: r.email,
+    id: r.id, lang: r.lang, plan_id: plan.id, plan_name: plan.name.fr, plan_price: plan.price, plan_sessions: span.sessions, plan_months: span.months, name: r.name, birth_date: r.birthDate, phone: r.phone, email: r.email,
     answers: QUESTIONS.map(q => ({ id: q.id, question: wording(`inscription.${q.id}`, q), answer: r.answers[q.id] })),
     injury_details: r.injuryDetails, other_details: r.otherDetails, terms_text: termsText, consent_text: wording('inscription.consent', DEFAULT_CONSENT), signature: r.signature, signed_on: r.signedOn,
   });
@@ -67,7 +68,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   let mailed = false;
   try {
     const [s, recent] = await Promise.all([d.mailSettings(), d.recent(r.email)]);
-    const m = { lang: r.lang, name: r.name, email: r.email, planName: pick(plan.name, r.lang), price: formatPrice(plan.price, r.lang), practiceInfo: pick({ fr: s.practice_fr, en: s.practice_en }, r.lang), address: wording('pied.adresse', ADDRESS), termsText };
+    const m = { lang: r.lang, name: r.name, email: r.email, planName: pick(plan.name, r.lang), price: formatPrice(plan.price, r.lang), practiceInfo: pick({ fr: s.practice_fr, en: s.practice_en }, r.lang), address: wording('pied.adresse', ADDRESS), termsText, accountUrl: `${d.siteUrl}?compte` };
     // L'avis à l'équipe est tenté deux fois : sans lui, personne ne sait qu'une fiche attend
     const notice = async () => { const mail = noticeMail(m, s.notify_email, d.siteUrl, recent.total === MAX_NOTICES); await d.send(mail).catch(() => d.send(mail)); };
     const results = await Promise.allSettled([recent.same <= MAX_SAME ? d.send(confirmationMail(m, s.notify_email)) : Promise.reject(new Error('trop de confirmations pour ce courriel')), ...(s.notify_email && recent.total <= MAX_NOTICES ? [notice()] : [])]);

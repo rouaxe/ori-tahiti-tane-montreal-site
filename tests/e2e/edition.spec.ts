@@ -207,19 +207,14 @@ test('trier les inscriptions par paiement', async ({ page }) => {
   await page.goto('/');
   await register(page);
   await login(page);
-  await page.evaluate(() => new Promise<void>((ok, ko) => {
-    const o = indexedDB.open('ori-tane-essai', 1);
-    o.onsuccess = () => {
-      const s = o.result.transaction('v', 'readwrite').objectStore('v'), g = s.get('rows');
-      g.onsuccess = () => { const p = s.put([g.result[0], { ...g.result[0], id: 'autre', name: 'Manu Exemple', paid: true }], 'rows'); p.onsuccess = () => ok(); p.onerror = () => ko(p.error); };
-    };
-  }));
   await page.getByRole('button', { name: 'Inscriptions' }).click();
   const first = page.getByRole('row').nth(1), head = page.getByRole('columnheader', { name: 'Paiement' });
   await head.click();
-  await expect(first).toContainText('Teva Exemple');
+  await expect(first).toContainText('Forfait terminé');
   await head.click();
-  await expect(first).toContainText('Manu Exemple');
+  await expect(first).toContainText('Plus de séance');
+  await page.getByRole('combobox', { name: /^Paiement/ }).selectOption('Forfait terminé');
+  await expect(first).toContainText('James (exemple)');
 });
 
 test('la recherche et les titres restent en place quand la liste défile', async ({ page }) => {
@@ -232,4 +227,37 @@ test('la recherche et les titres restent en place quand la liste défile', async
   await page.getByRole('cell', { name: 'Signature', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('cell', { name: 'Signature', exact: true })).toBeInViewport();
   expect([await search.boundingBox(), await head.boundingBox()]).toEqual([a, b]);
+});
+
+test('une présence retire une séance, et un forfait épuisé en ouvre un autre à payer', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.getByRole('button', { name: 'Inscriptions' }).click();
+  const row = (name: string) => page.getByRole('row', { name: new RegExp(name) }).first();
+  await expect(row('Tamatoa')).toContainText('2 sur 4');
+  await expect(row('Tamatoa')).toContainText('Avant : Séance découverte');
+  const here = (name: string) => page.getByRole('button', { name: `${name} (exemple) est présent au cours d’aujourd’hui` });
+  await here('Tamatoa').click();
+  await expect(row('Tamatoa')).toContainText('1 sur 4');
+  await here('Tamatoa').click();
+  await expect(row('Tamatoa')).toContainText('2 sur 4');
+  await here('Olivier').click();
+  await expect(row('Olivier')).toContainText('Non payé');
+  await here('Olivier').click();
+  await expect(row('Olivier')).toContainText('Plus de séance');
+});
+
+test('les paiements et les comptes, sans accès aux mots de passe', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.getByRole('button', { name: /^Paiements/ }).click();
+  const box = page.getByRole('dialog');
+  await expect(box.getByRole('heading', { name: 'À relancer (3)' })).toBeVisible();
+  await expect(box.getByText('Nouveau', { exact: true }).first()).toBeVisible();
+  await box.getByRole('button', { name: 'Envoyer un code de mot de passe à exemple2@exemple.ca' }).click();
+  await expect(box.getByText(/n’envoie rien/)).toBeVisible();
+  await expect(box.locator('input[type=password]')).toHaveCount(0);
+  await box.getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByRole('button', { name: /^Paiements/ })).toHaveText(/3 à relancer/);
+  await expect(page.getByRole('button', { name: /^Paiements/ })).not.toHaveText(/nouveau/);
 });

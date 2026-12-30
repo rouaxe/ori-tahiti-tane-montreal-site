@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { type Answer, LIMITS, QUESTIONS, type Registration, isBirthDate, isEmail, isName, isPhone, isSigningDate, needsInjuryDetails } from '@shared/registration';
+import { AccountStore } from '../../core/account.store';
 import { Backend, RegisterError, type RegisterResult } from '../../core/backend/backend';
 import { ContentStore } from '../../core/content/content.store';
 import { LangService } from '../../core/i18n/lang.service';
@@ -25,6 +26,7 @@ type Errors = Partial<Record<string, UiKey>>;
       <div class="done" tabindex="-1" role="status">
         <h3>{{ lang.ui('sentTitle') }}</h3>
         <p>{{ s === 'demo' ? lang.ui('sentDemo') : lang.ui(s === 'mailed' ? 'sentMail' : 'sentNoMail', { email: sentTo() }) }}</p>
+        <button type="button" class="btn" (click)="account.open.set(true)">{{ lang.ui(account.signedIn() ? 'myAccount' : 'createAccount') }}</button>
         <button type="button" class="btn line" (click)="reset()">{{ lang.ui('again') }}</button>
       </div>
     } @else {
@@ -103,6 +105,7 @@ type Errors = Partial<Record<string, UiKey>>;
 })
 export class RegistrationForm {
   protected readonly lang = inject(LangService);
+  protected readonly account = inject(AccountStore);
   protected readonly draft = inject(RegistrationDraft);
   private readonly store = inject(ContentStore);
   private readonly backend = inject(Backend);
