@@ -11,3 +11,5 @@
 .editing body { padding-bottom: 76px; }
 @media (min-width: 900px) { .editing.panel-open body { padding-right: 400px; } }
 @media (max-width: 899px) { .editing.panel-open body { padding-bottom: 60dvh; } }
+/* La carte avale les clics : pendant l'édition, elle les laisse passer */
+.editing iframe { pointer-events: none; }

@@ -68,7 +68,7 @@ create table public.mail_settings (
   practice_fr text not null default '' check (length(practice_fr) <= 1500),
   practice_en text not null default '' check (length(practice_en) <= 1500)
 );
-insert into public.mail_settings (id) values (1);
+insert into public.mail_settings (id, notify_email) values (1, 'oritahititane.mtl@gmail.com');
 alter table public.mail_settings enable row level security;
 revoke all on public.mail_settings from anon, authenticated;
 grant select, update on public.mail_settings to authenticated;

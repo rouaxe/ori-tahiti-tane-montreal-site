@@ -66,6 +66,18 @@ test('changer un prix, ajouter un forfait', async ({ page }) => {
   await expect(page.locator('app-choice.plan')).toContainText('Forfait annuel');
 });
 
+test('changer l’adresse et les conditions du site', async ({ page }) => {
+  await page.goto('/');
+  await login(page);
+  await page.locator('[data-edit="text:pied.adresse"]').click();
+  await page.getByRole('textbox', { name: 'Français' }).fill('1, rue Exemple, Montréal');
+  await expect(page.getByRole('link', { name: 'Ouvrir dans Google Maps' })).toHaveAttribute('href', /query=1%2C%20rue%20Exemple/);
+  await page.getByRole('button', { name: 'Section : Conditions' }).click();
+  await page.getByRole('button', { name: 'Texte : Vie privée' }).click();
+  await page.getByRole('textbox', { name: 'Français' }).fill('Nouveau texte');
+  await expect(page.locator('app-site-terms')).toContainText('Nouveau texte');
+});
+
 test('téléverser une photo, l’ajouter à la galerie, écrire une nouvelle, masquer une section', async ({ page }) => {
   await page.goto('/');
   await login(page);

@@ -62,6 +62,12 @@ export const UI = {
   errNetwork: { fr: 'L’envoi n’a pas abouti et rien n’a été perdu. Vérifiez votre connexion, puis renvoyez.', en: 'Sending did not go through and nothing was lost. Check your connection, then send again.' },
   notReady: { fr: 'L’inscription en ligne ouvre bientôt.', en: 'Online registration opens soon.' },
   demoWarn: { fr: 'Version d’essai : n’entrez pas de vraies données de santé.', en: 'Trial version: do not enter real health data.' },
+  where: { fr: 'Où nous trouver', en: 'Where to find us' },
+  map: { fr: 'Carte : {address}', en: 'Map: {address}' },
+  mapOpen: { fr: 'Ouvrir dans Google Maps', en: 'Open in Google Maps' },
+  mapDemo: { fr: 'La carte s’affichera ici sur le vrai site.', en: 'The map will appear here on the real site.' },
+  siteTerms: { fr: 'Conditions du site', en: 'Site terms' },
+  photoCredits: { fr: 'Crédits photo', en: 'Photo credits' },
   admin: { fr: 'Administration', en: 'Administration' },
 } as const satisfies Record<string, Localized>;
 

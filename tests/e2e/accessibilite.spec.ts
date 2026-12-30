@@ -12,6 +12,9 @@ test('la page, en français et en anglais', async ({ page }) => {
   await page.locator('#inscription').scrollIntoViewIfNeeded();
   await page.locator('p-datepicker').first().waitFor();
   await check(page, 'fr');
+  await page.getByRole('button', { name: 'Conditions du site' }).click();
+  await check(page, 'conditions');
+  await page.keyboard.press('Escape');
   await page.locator('app-lang-switch a').click();
   await check(page, 'en');
 });

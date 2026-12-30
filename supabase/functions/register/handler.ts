@@ -1,4 +1,4 @@
-import { DEFAULT_PLANS, type Plan, HEALTH_CONSENT as DEFAULT_CONSENT, TERMS as DEFAULT_TERMS } from '../_shared/defaults.ts';
+import { ADDRESS, DEFAULT_PLANS, type Plan, HEALTH_CONSENT as DEFAULT_CONSENT, TERMS as DEFAULT_TERMS } from '../_shared/defaults.ts';
 import { confirmationMail, type Mail, noticeMail } from '../_shared/mail.ts';
 import { type Localized as Loc, QUESTIONS, parseRegistration } from '../_shared/registration.ts';
 
@@ -64,7 +64,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   try {
     const s = await d.mailSettings();
     const amount = Number.isInteger(plan.price) ? String(plan.price) : plan.price.toFixed(2);
-    const m = { lang: r.lang, name: r.name, email: r.email, planName: plan.name[r.lang] || plan.name.fr, price: r.lang === 'fr' ? `${amount.replace('.', ',')} $` : `$${amount}`, practiceInfo: r.lang === 'fr' ? s.practice_fr : s.practice_en || s.practice_fr, termsText };
+    const m = { lang: r.lang, name: r.name, email: r.email, planName: plan.name[r.lang] || plan.name.fr, price: r.lang === 'fr' ? `${amount.replace('.', ',')} $` : `$${amount}`, practiceInfo: r.lang === 'fr' ? s.practice_fr : s.practice_en || s.practice_fr, address: wording('pied.adresse', ADDRESS), termsText };
     const results = await Promise.allSettled([d.send(confirmationMail(m, s.notify_email)), ...(s.notify_email ? [d.send(noticeMail(m, s.notify_email, d.siteUrl))] : [])]);
     mailed = results[0].status === 'fulfilled';
     for (const x of results) if (x.status === 'rejected') console.error('courriel non envoyé :', x.reason instanceof Error ? x.reason.message : 'erreur');

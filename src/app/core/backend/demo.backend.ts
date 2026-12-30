@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { TEAM_EMAIL } from '@shared/defaults';
 import { QUESTIONS, type Registration } from '@shared/registration';
 import type { ContentPatch } from '../content/content.model';
 import { DEFAULT_CONTENT } from '../content/default-content';
@@ -60,6 +61,6 @@ class DemoAdmin extends AdminBackend {
   async registrations() { return (await read<RegistrationRow[]>('rows')) ?? []; }
   async setStatus(id: string, status: Status) { await write('rows', (await this.registrations()).map(r => (r.id === id ? { ...r, status } : r))); }
   async deleteRegistration(id: string) { await write('rows', (await this.registrations()).filter(r => r.id !== id)); }
-  async mailSettings() { return (await read<MailSettings>('mail')) ?? { notifyEmail: '', practiceInfo: { fr: '', en: '' } }; }
+  async mailSettings() { return (await read<MailSettings>('mail')) ?? { notifyEmail: TEAM_EMAIL, practiceInfo: { fr: '', en: '' } }; }
   saveMailSettings(s: MailSettings) { return write('mail', s); }
 }

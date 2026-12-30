@@ -47,9 +47,9 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
 3. **Donner les secrets à la fonction** (jamais dans le dépôt) :
    ```bash
    supabase secrets set ALLOWED_ORIGINS=https://rouaxe.github.io SITE_URL=https://rouaxe.github.io/ori-tahiti-tane-montreal-site/ \
-     IP_SALT="$(openssl rand -hex 32)" SMTP_HOST=... SMTP_USER=... SMTP_PASS=... MAIL_FROM="‘Ori Tahiti Tāne Montréal <...>"
+     IP_SALT="$(openssl rand -hex 32)" SMTP_HOST=smtp.gmail.com SMTP_USER=oritahititane.mtl@gmail.com SMTP_PASS=... MAIL_FROM="‘Ori Tahiti Tāne Montréal <oritahititane.mtl@gmail.com>"
    ```
-   Le serveur de courriel doit accepter le port 465, car Supabase bloque les ports 25 et 587.
+   `SMTP_PASS` est un [mot de passe d'application Google](https://support.google.com/accounts/answer/185833), qui demande la validation en deux étapes. Un autre service convient aussi. Le serveur de courriel doit accepter le port 465, car Supabase bloque les ports 25 et 587.
 4. **Créer le compte de l'équipe** : tableau de bord, *Authentication → Users → Add user*, puis dans l'éditeur SQL :
    ```sql
    insert into public.admins (user_id) select id from auth.users where email = '...';
@@ -58,6 +58,10 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
 5. **Relier le site** : écrire l'adresse du projet et la clé **publishable** dans `src/config/site.config.ts`.
 6. **Changer la source de GitHub Pages** : *Settings → Pages → Source → GitHub Actions*, puis lancer « Mise en ligne » dans l'onglet *Actions*. Tant que l'étape 5 n'est pas faite, rien n'est publié et l'ancien site reste en place.
 7. **Première connexion** : bouton « Administration » en bas du site. Le mot de passe, puis un code QR à scanner avec une application d'authentification. Le faire tout de suite après l'étape 4.
+
+## Courriels et adresse
+
+Les avis d'inscription arrivent à `oritahititane.mtl@gmail.com`. Pour changer : mode édition, bouton « Courriels ». L'adresse des cours se modifie en cliquant dessus dans le pied de page, et la carte suit.
 
 ## Sécurité et vie privée
 
@@ -69,4 +73,4 @@ index.html, logo.png, photo_nous_2.png   ancien site, à supprimer une fois le n
 
 ## Crédits
 
-Photos d'origine : République de Corée (KOREA.NET) et Eric Beugnot, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Le bas de page crédite automatiquement les photos encore utilisées.
+Photos d'origine : République de Corée (KOREA.NET) et Eric Beugnot, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). La fenêtre « Conditions du site » crédite automatiquement les photos encore utilisées : la licence l'exige, ne pas la retirer.

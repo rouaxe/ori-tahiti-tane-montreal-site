@@ -14,12 +14,13 @@ import { Raatira } from '../organisms/raatira';
 import { RegistrationSection } from '../organisms/registration-section';
 import { SiteFooter } from '../organisms/site-footer';
 import { SiteHeader } from '../organisms/site-header';
+import { SiteTerms } from '../organisms/site-terms';
 import { Spirit } from '../organisms/spirit';
 import { Terms } from '../organisms/terms';
 
 @Component({
   selector: 'app-home',
-  imports: [EditMode, Gallery, Hero, News, Plans, Raatira, RegistrationSection, RouterOutlet, SiteFooter, SiteHeader, Spirit, Terms],
+  imports: [EditMode, Gallery, Hero, News, Plans, Raatira, RegistrationSection, RouterOutlet, SiteFooter, SiteHeader, SiteTerms, Spirit, Terms],
   template: `
     <a class="skip" href="#contenu" (click)="skip($event)">{{ lang.ui('skip') }}</a>
     <div id="accueil">
@@ -36,6 +37,7 @@ import { Terms } from '../organisms/terms';
       </main>
       <footer appFooter class="on-dark" (admin)="openAdmin()"></footer>
     </div>
+    <app-site-terms />
     @if (admin()) { @defer (on immediate) { <app-edit-mode (left)="admin.set(false)" /> } }
     <router-outlet />
   `,

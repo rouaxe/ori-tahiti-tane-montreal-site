@@ -6,11 +6,14 @@ test('le site construit s’affiche sans erreur, en français et en anglais, sou
   const problems: string[] = [];
   page.on('console', m => { if (['error', 'warning'].includes(m.type())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(e.message));
+  await page.route('https://www.google.com/**', r => r.fulfill({ contentType: 'text/html', body: 'carte' }));
   for (const [url, lang, h2] of [[LIVE, 'fr', 'L’esprit du guerrier'], [LIVE + 'en/', 'en', 'The spirit of the warrior']]) {
     await page.goto(url);
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.getByRole('heading', { name: h2 })).toBeVisible();
     await page.locator('footer').scrollIntoViewIfNeeded();
+    await expect(page).toHaveTitle('Ori Tahiti Tane Montréal');
+    await expect(page.frameLocator('footer iframe').getByText('carte')).toBeVisible();
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `https://rouaxe.github.io/ori-tahiti-tane-montreal-site/${lang === 'en' ? 'en/' : ''}`);
   }
   expect(problems).toEqual([]);
@@ -21,6 +24,21 @@ test('le HTML reçu contient déjà les textes, les prix et les données structu
   for (const s of ['L’esprit du guerrier', '130&nbsp;$', 'hreflang="en-CA"', '"priceCurrency":"CAD"']) expect(html).toContain(s);
   expect((await request.get(LIVE + 'sitemap.xml')).ok()).toBe(true);
   expect((await request.get(LIVE + 'nexiste-pas')).status()).toBe(404);
+});
+
+test('le pied de page donne l’adresse, et les conditions s’ouvrent avec les crédits photo', async ({ page }) => {
+  await page.goto('/');
+  const foot = page.locator('footer');
+  await expect(foot).toContainText('3680, rue Jeanne-Mance');
+  await expect(foot).not.toContainText('Beugnot');
+  await foot.getByRole('button', { name: 'Conditions du site' }).click();
+  const box = page.getByRole('dialog', { name: 'Conditions du site' });
+  await expect(box.getByRole('link', { name: 'Eric Beugnot' })).toBeVisible();
+  await expect(box).toContainText('ne sont pas remboursables');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await page.getByRole('button', { name: 'Lire les conditions' }).click();
+  await expect(box).toBeVisible();
 });
 
 test('changer de langue garde la page en place', async ({ page }) => {

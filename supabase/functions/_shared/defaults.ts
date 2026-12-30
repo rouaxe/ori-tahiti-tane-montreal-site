@@ -10,5 +10,8 @@ export const DEFAULT_PLANS: Plan[] = [
   { id: 'mensuel', featured: true, name: t('Forfait mensuel', 'Monthly plan'), price: 50, unit: t('par mois', 'per month'), description: t('4 séances par mois : pas fondamentaux, chorégraphies collectives et suivi régulier.', '4 classes a month: core steps, group choreography and steady coaching.') },
   { id: 'trimestriel', name: t('Forfait trimestriel', 'Three-month plan'), price: 130, unit: t('pour 3 mois', 'for 3 months'), description: t('12 séances, environ 10,80 $ chacune : lance, chants et préparation à la scène.', '12 classes, about $10.80 each: spear, chants and stage preparation.') },
 ];
+/** Reçoit les avis d'inscription, et figure dans le pied de page et les conditions. */
+export const TEAM_EMAIL = 'oritahititane.mtl@gmail.com';
+export const ADDRESS = t('3680, rue Jeanne-Mance, #103, Montréal (Québec) H2X 2K5', '3680 Rue Jeanne-Mance #103, Montréal, Quebec H2X 2K5');
 export const TERMS = t('J’accepte les conditions : les abonnements ne sont pas remboursables.', 'I accept the terms: subscriptions are non-refundable.');
 export const HEALTH_CONSENT = t('J’accepte que le collectif conserve mes réponses de santé, seulement pour ma sécurité pendant les cours. Je peux demander à les consulter, à les corriger ou à les faire supprimer.', 'I agree that the collective keeps my health answers, only for my safety during classes. I can ask to see, correct or delete them.');

@@ -27,6 +27,10 @@ test('enregistre et envoie deux courriels sans aucune réponse de santé', async
   assert.match(w.mails[0].text, /Mardi 19 h/); assert.match(w.mails[0].text, /50 \$/); assert.match(w.mails[0].text, /remboursables/);
   for (const m of w.mails) assert.doesNotMatch(m.subject + m.text, /Asthme|cardiaques|1992|514/);
 });
+test('sans consignes de l’équipe, la confirmation donne l’adresse des cours', async () => {
+  const w = world({ mailSettings: async () => ({ notify_email: 'equipe@exemple.ca', practice_fr: '', practice_en: '' }) });
+  await w.post(body()); assert.match(w.mails[0].text, /3680, rue Jeanne-Mance/);
+});
 test('le prix vient du serveur, pas du navigateur', async () => {
   const w = world({}, { plans: [{ id: 'mensuel', name: { fr: 'Mensuel', en: 'Monthly' }, price: 60 }] });
   await w.post(body({ planPrice: 1, price: 1 })); assert.equal(w.rows[0]['plan_price'], 60);

@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { TEAM_EMAIL } from '@shared/defaults';
+import { plain } from '@shared/mail';
 import type { Lang } from '@shared/registration';
 import { SITE_CONFIG } from '../../config/site.config';
 import { ContentStore } from './content/content.store';
@@ -25,7 +27,8 @@ export class SeoService {
     };
     effect(() => {
       const l = lang.lang(), t = TEXT[l];
-      title.setTitle(t.title);
+      // Titre de l'onglet demandé par le collectif ; le titre détaillé sert aux partages
+      title.setTitle('Ori Tahiti Tane Montréal');
       meta.updateTag({ name: 'description', content: t.description });
       const og = { type: 'website', site_name: '‘Ori Tahiti Tāne Montréal', title: t.title, description: t.description, url: url(l), image: SITE_CONFIG.siteUrl + 'icons/image-de-partage.png', 'image:width': '1200', 'image:height': '630', locale: l === 'fr' ? 'fr_CA' : 'en_CA', 'locale:alternate': l === 'fr' ? 'en_CA' : 'fr_CA' };
       for (const [k, v] of Object.entries(og)) meta.updateTag({ property: `og:${k}`, content: v });
@@ -37,7 +40,7 @@ export class SeoService {
       const data = {
         '@context': 'https://schema.org', '@type': 'DanceGroup', '@id': SITE_CONFIG.siteUrl + '#groupe', name: '‘Ori Tahiti Tāne Montréal', alternateName: 'Ori Tahiti Tane Montreal',
         url: url(l), logo: SITE_CONFIG.siteUrl + 'icons/icon-512.png', image: SITE_CONFIG.siteUrl + 'icons/image-de-partage.png', description: t.description, inLanguage: l,
-        genre: '‘Ori Tahiti', areaServed: { '@type': 'City', name: 'Montréal' }, location: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: 'Montréal', addressRegion: 'QC', addressCountry: 'CA' } },
+        genre: '‘Ori Tahiti', areaServed: { '@type': 'City', name: 'Montréal' }, email: TEAM_EMAIL, location: { '@type': 'Place', address: plain(store.content().texts['pied.adresse'][l]) },
         makesOffer: store.content().plans.map(p => ({ '@type': 'Offer', name: p.name[l], description: p.description[l], price: p.price, priceCurrency: 'CAD', url: `${url(l)}#forfaits` })),
       };
       let script = doc.getElementById('ld');

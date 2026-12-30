@@ -1,4 +1,4 @@
-import { DEFAULT_PLANS, HEALTH_CONSENT, TERMS } from '@shared/defaults';
+import { ADDRESS, DEFAULT_PLANS, HEALTH_CONSENT, TEAM_EMAIL, TERMS } from '@shared/defaults';
 import { QUESTIONS } from '@shared/registration';
 import type { Credit, GalleryPhoto, Localized, SiteContent } from './content.model';
 
@@ -14,6 +14,9 @@ const cri = photo('cri', KOREA, t('Danseur tahitien en costume, bouche ouverte d
 const garde = photo('garde', KOREA, t('Danseurs tahitiens en haute coiffe tressée, genoux fléchis, bras tendu', 'Tahitian dancers in tall woven headdresses, knees bent, one arm outstretched'), t('Le pas des hommes, genoux ouverts', 'The men’s step, knees open'));
 const danseur = photo('danseur', BEUGNOT, t('Danseur ancré sur ses appuis, genoux fléchis, bras tendus', 'Dancer in a grounded stance, knees bent, arms outstretched'), t('Un danseur, genoux fléchis et regard fixe', 'A dancer, knees bent, eyes locked'));
 const pas = photo('pas', KOREA, t('Danseur tahitien aux jambes tatouées, en appui sur une jambe', 'Tahitian dancer with tattooed legs, balancing on one leg'), t('Tatouages et costume, en plein mouvement', 'Tattoos and costume, in full motion'));
+
+/** Parties de la fenêtre « Conditions du site ». */
+export const SITE_TERMS = ['cgu.1', 'cgu.2', 'cgu.3'];
 
 /** Contenu d'origine. Le mode édition l'enrichit sans toucher à ce fichier. */
 export const DEFAULT_CONTENT: SiteContent = {
@@ -54,10 +57,18 @@ export const DEFAULT_CONTENT: SiteContent = {
     'etapes.2.title': t('Remplissez le questionnaire de santé', 'Fill in the health questionnaire'),
     'etapes.2.text': t('Obligatoire pour toute nouvelle personne, avant le premier cours.', 'Required for every newcomer, before the first class.'),
     'etapes.3.title': t('Recevez la confirmation par courriel', 'Get your confirmation by email'),
-    'etapes.3.text': t('Avec l’adresse, le jour et l’heure de la pratique.', 'With the address, day and time of practice.'),
+    'etapes.3.text': t('Avec l’adresse, puis le jour et l’heure de la pratique.', 'With the address, then the day and time of practice.'),
     'conditions.title': t('Conditions', 'Terms'),
     'conditions.text': t('Les abonnements ne sont pas remboursables. Le questionnaire de santé est obligatoire pour participer.', 'Subscriptions are non-refundable. The health questionnaire is required to take part.'),
     'conditions.cta': t('Commencer mon inscription', 'Start my registration'),
+    'conditions.more': t('Lire les conditions', 'Read the terms'),
+    'cgu.1.title': t('Abonnements', 'Subscriptions'),
+    'cgu.1.text': t('Les abonnements ne sont pas remboursables. Les prix sont en dollars canadiens, toutes taxes comprises.', 'Subscriptions are non-refundable. Prices are in Canadian dollars, all taxes included.'),
+    'cgu.2.title': t('Questionnaire de santé', 'Health questionnaire'),
+    'cgu.2.text': t('Il est obligatoire pour toute nouvelle personne, avant le premier cours. Si votre état de santé change, prévenez l’instructeur.', 'It is required for every newcomer, before the first class. If your health changes, tell the instructor.'),
+    'cgu.3.title': t('Vie privée', 'Privacy'),
+    'cgu.3.text': t(`Vos coordonnées et vos réponses de santé servent seulement à votre inscription et à votre sécurité pendant les cours. Pour les consulter, les corriger ou les faire supprimer, écrivez à ${TEAM_EMAIL}. La carte du site vient de Google, qui reçoit votre adresse IP quand elle s’affiche.`, `Your contact details and health answers are used only for your registration and your safety during classes. To see, correct or delete them, write to ${TEAM_EMAIL}. The map on this site comes from Google, which receives your IP address when it is displayed.`),
+    'pied.adresse': ADDRESS,
     'inscription.title': t('Inscription et questionnaire de santé', 'Registration and health questionnaire'),
     'inscription.intro': t('Obligatoire pour toute nouvelle personne, avant le premier cours. Vos réponses sont réservées à l’instructeur.', 'Required for every newcomer, before the first class. Your answers are for the instructor only.'),
     'inscription.accurate': t('Je confirme que les informations fournies sont exactes. Je m’engage à informer l’instructeur de tout changement de mon état de santé et à arrêter l’activité si je ressens une douleur inhabituelle, un malaise ou un essoufflement anormal.', 'I confirm that the information provided is accurate. I agree to tell the instructor about any change in my health and to stop the activity if I feel unusual pain, faintness or abnormal shortness of breath.'),
