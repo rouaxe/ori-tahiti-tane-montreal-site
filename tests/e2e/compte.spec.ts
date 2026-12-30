@@ -16,6 +16,7 @@ test('créer un compte, retrouver son inscription, payer, et l’équipe voit le
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   const box = page.getByRole('dialog');
   await box.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(box.getByRole('heading', { name: 'Créer mon compte' })).toBeVisible();
   await box.getByLabel('Courriel').fill('Teva@exemple.ca');
   await box.getByLabel('Mot de passe', { exact: true }).fill('lance de guerrier');
   await box.getByRole('button', { name: 'Créer mon compte' }).click();
@@ -99,5 +100,5 @@ test('mot de passe oublié, puis changer de courriel', async ({ page }) => {
   await box.getByRole('button', { name: 'Continuer' }).click();
   await expect(box.getByRole('heading', { name: 'James (exemple)' })).toBeVisible();
   await box.getByRole('button', { name: 'Fermer' }).click();
-  expect(new URL(page.url()).search).toBe('');
+  await expect.poll(() => new URL(page.url()).search).toBe('');
 });
