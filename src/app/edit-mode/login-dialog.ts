@@ -10,7 +10,7 @@ type Step = 'password' | 'forgot' | 'reset' | 'new' | 'code' | 'enroll';
   selector: 'app-login',
   imports: [PasswordField],
   template: `
-    <dialog #box aria-labelledby="log-t" (cancel)="$event.preventDefault(); cancelled.emit()">
+    <dialog #box aria-labelledby="log-t" [attr.data-stay]="reason() ? '' : null" (cancel)="$event.preventDefault(); cancelled.emit()">
       <form (submit)="submit($event)">
         <h2 id="log-t">Mode édition</h2>
         @switch (step()) {

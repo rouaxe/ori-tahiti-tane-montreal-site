@@ -45,8 +45,24 @@ test('un forfait en cours ne se paie pas deux fois, et l’historique montre le 
   const box = await signIn(page, 'exemple2@exemple.ca');
   await expect(box.locator('.count b')).toHaveText('2');
   await expect(box.getByRole('button', { name: /^Payer/ })).toHaveCount(0);
-  await box.getByText('Historique des forfaits').click();
-  await expect(box.locator('details li')).toHaveCount(2);
+  await box.getByRole('button', { name: 'Historique des forfaits' }).click();
+  const past = page.getByRole('dialog', { name: 'Historique des forfaits' });
+  await expect(past.locator('li')).toHaveCount(2);
+  // Seul l'historique défile
+  await page.setViewportSize({ width: 1000, height: 300 });
+  const at = () => page.evaluate(() => [scrollY, document.querySelector('dialog')?.scrollTop, document.querySelector('dialog.past')?.scrollTop]);
+  const before = await at();
+  await past.hover();
+  await page.mouse.wheel(0, 900);
+  await expect.poll(async () => (await at())[2]).toBeGreaterThan(0);
+  await page.mouse.move(5, 5);
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(400);
+  expect((await at()).slice(0, 2)).toEqual(before.slice(0, 2));
+  // Un clic à côté ferme l'historique, et garde le compte ouvert
+  await page.mouse.click(5, 5);
+  await expect(past).toBeHidden();
+  await expect(box.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
   await box.getByRole('button', { name: /connecter/ }).click();
   await expect(box.getByLabel('Courriel')).toBeVisible();
 });
